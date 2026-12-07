@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.0.2
+
+### Bug fixes
+
+- **Search now retries transient connection resets.** `--search` used to fail immediately on a dropped connection (for example `ConnectionResetError(104)`) or an HTTP 429/5xx. It now retries up to 3 times with a short backoff, matching the download path. A genuine 404 still fails immediately. Reported in #21.
+
 ## v2.0.1
 
 Audit and smoothness pass over existing features. No new commands.

@@ -55,6 +55,7 @@ SEARCH_FIELDS = "stories(id,title,numParts,completed,voteCount,language(id,name)
 
 DELAY_SECONDS = 0.5   # base delay between chapters (do not remove)
 MAX_RETRIES = 3       # default chapter download retry count
+SEARCH_RETRIES = 3    # search retries for transient connection resets / 5xx
 DEFAULT_TIMEOUT = 20  # default HTTP timeout in seconds
 MAX_IMAGE_BYTES = 25 * 1024 * 1024  # max size of a downloaded image (cover or inline), 25 MB
 
@@ -192,12 +193,22 @@ def search_stories(query: str, timeout: int | None = None, limit: int = 10) -> l
     if not query:
         return []
     limit = max(1, min(int(limit), 100))
-    resp = _http_session().get(
-        SEARCH_URL,
-        params={"query": query, "fields": SEARCH_FIELDS, "limit": limit},
-        timeout=timeout or DEFAULT_TIMEOUT,
-    )
-    resp.raise_for_status()
+    for attempt in range(1, SEARCH_RETRIES + 1):
+        try:
+            resp = _http_session().get(
+                SEARCH_URL,
+                params={"query": query, "fields": SEARCH_FIELDS, "limit": limit},
+                timeout=timeout or DEFAULT_TIMEOUT,
+            )
+            resp.raise_for_status()
+            break
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            if status is not None and status not in (429, 500, 502, 503, 504):
+                raise
+            if attempt == SEARCH_RETRIES:
+                raise
+            time.sleep(attempt)
     data = resp.json()
     stories = data.get("stories", [])
     return [

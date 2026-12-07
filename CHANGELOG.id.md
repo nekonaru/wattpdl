@@ -2,6 +2,12 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.0.2
+
+### Perbaikan bug
+
+- **Search kini mencoba ulang saat koneksi terputus sementara.** `--search` dulu langsung gagal saat koneksi drop (mis. `ConnectionResetError(104)`) atau HTTP 429/5xx. Sekarang mencoba hingga 3 kali dengan jeda singkat, mengikuti jalur unduhan. 404 asli tetap gagal langsung. Dilaporkan di #21.
+
 ## v2.0.1
 
 Audit dan penyempurnaan atas fitur yang ada. Tidak ada perintah baru.
