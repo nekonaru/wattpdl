@@ -100,11 +100,20 @@ def doctor_checks() -> list:
             dir_ok = False
             dir_detail.append(f"{path}: {e}")
     rows.append((t("doctor.dirs"), dir_ok, " | ".join(dir_detail)))
-    try:
-        _title, _author, parts, _meta = api.get_story_info("398440633", timeout=5)
-        rows.append((t("doctor.api"), bool(parts), f"{len(parts)} chapters"))
-    except Exception as e:
-        rows.append((t("doctor.api"), False, str(e)))
+    api_ok = True
+    for host_label, host in ((t("doctor.host_main"), api.API_HOST),
+                             (t("doctor.host_mirror"), api.API_FALLBACK_HOST)):
+        url = f"{host}/api/v3/stories/398440633?fields=id,title,parts(id)"
+        try:
+            resp = api._http_session().get(url, timeout=5)
+            resp.raise_for_status()
+            parts = resp.json().get("parts", [])
+            rows.append((t("doctor.api", host=host_label), bool(parts), f"{len(parts)} chapters"))
+        except Exception as e:
+            api_ok = False
+            rows.append((t("doctor.api", host=host_label), False, str(e)))
+    if not api_ok:
+        rows.append((t("doctor.api_hint"), True, t("doctor.api_hint_detail")))
     return rows
 
 

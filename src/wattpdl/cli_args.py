@@ -230,6 +230,10 @@ def build_parser() -> argparse.ArgumentParser:
         help=t("help.timeout"),
     )
     parser.add_argument(
+        "--proxy", metavar="URL",
+        help=t("help.proxy"),
+    )
+    parser.add_argument(
         "--dry-run", action="store_true",
         help=t("help.dry_run"),
     )
@@ -318,6 +322,8 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.search_min_chapters"))
     if not 6 <= args.pdf_font_size <= 24:
         raise ValueError(t("val.pdf_font_size"))
+    if args.proxy and not re.match(r"^https?://", args.proxy.strip()):
+        raise ValueError(t("val.proxy_invalid"))
     if args.watch_max_iterations is not None and args.watch_max_iterations < 1:
         raise ValueError(t("val.watch_iterations"))
     if (args.search_status or args.search_sort or args.search_language or args.search_min_chapters > 0) \

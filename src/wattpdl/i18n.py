@@ -367,6 +367,7 @@ MESSAGES = {
         "help.info": "Tampilkan detail cerita (--id) tanpa mengunduh apa pun.",
         "help.retries": "Jumlah percobaan ulang per chapter sebelum dilewati (default 3).",
         "help.timeout": "Timeout tiap request HTTP dalam detik (default 20).",
+        "help.proxy": "Arahkan semua request lewat proxy HTTP(S), contoh: --proxy http://127.0.0.1:8080 (atau set HTTPS_PROXY).",
         "help.dry_run": "Simulasi: tampilkan file tujuan & jumlah chapter yang akan diunduh, tanpa menulis apa pun.",
         "hint.run_doctor": "    Diagnosa dengan: wattpdl --doctor",
         "help.search": "Cari cerita di Wattpad & tampilkan daftar (diberi nomor); unduh beberapa sekaligus dengan --select.",
@@ -404,7 +405,14 @@ MESSAGES = {
         "doctor.deps": "Dependency",
         "doctor.config": "Preferensi",
         "doctor.dirs": "Folder data",
-        "doctor.api": "Koneksi Wattpad API",
+        "doctor.api": "Koneksi Wattpad API ({host})",
+        "doctor.host_main": "www.wattpad.com",
+        "doctor.host_mirror": "api.wattpad.com",
+        "doctor.api_hint": "Saran",
+        "doctor.api_hint_detail": (
+            "Cek akses https://www.wattpad.com di browser dan curl; kalau jaringan memblokir, "
+            "pakai --proxy URL atau HTTPS_PROXY."
+        ),
         "doctor.ok": "OK",
         "doctor.fail": "GAGAL",
         "report.written": "Laporan ditulis: {path}",
@@ -424,6 +432,7 @@ MESSAGES = {
         "val.search_min_chapters": "--search-min-chapters tidak boleh negatif.",
         "val.pdf_font_size": "--pdf-font-size harus antara 6 dan 24.",
         "val.watch_iterations": "--watch-max-iterations minimal 1.",
+        "val.proxy_invalid": "--proxy harus berawalan http:// atau https://.",
         "val.filters_require_search": "Filter pencarian butuh --search.",
         "author.summary": "{n} cerita, total {chapters} chapter.",
         "history.empty": "Belum ada unduhan yang tercatat.",
@@ -738,6 +747,7 @@ MESSAGES = {
         "help.info": "Show the details of a story (--id) without downloading anything.",
         "help.retries": "Retries per chapter before it is skipped (default 3).",
         "help.timeout": "Timeout for every HTTP request in seconds (default 20).",
+        "help.proxy": "Send every request through an HTTP(S) proxy, e.g. --proxy http://127.0.0.1:8080 (or set HTTPS_PROXY).",
         "help.dry_run": "Simulate: show the target file and chapter counts without writing anything.",
         "hint.run_doctor": "    Diagnose with: wattpdl --doctor",
         "help.search": "Search Wattpad stories & list them; download several at once with --select.",
@@ -775,7 +785,14 @@ MESSAGES = {
         "doctor.deps": "Dependencies",
         "doctor.config": "Preferences",
         "doctor.dirs": "Data folders",
-        "doctor.api": "Wattpad API connection",
+        "doctor.api": "Wattpad API connection ({host})",
+        "doctor.host_main": "www.wattpad.com",
+        "doctor.host_mirror": "api.wattpad.com",
+        "doctor.api_hint": "Hint",
+        "doctor.api_hint_detail": (
+            "Check https://www.wattpad.com in your browser and with curl; if the network blocks it, "
+            "use --proxy URL or HTTPS_PROXY."
+        ),
         "doctor.ok": "OK",
         "doctor.fail": "FAIL",
         "report.written": "Report written: {path}",
@@ -795,6 +812,7 @@ MESSAGES = {
         "val.search_min_chapters": "--search-min-chapters must not be negative.",
         "val.pdf_font_size": "--pdf-font-size must be between 6 and 24.",
         "val.watch_iterations": "--watch-max-iterations must be at least 1.",
+        "val.proxy_invalid": "--proxy must start with http:// or https://.",
         "val.filters_require_search": "Search filters require --search.",
         "author.summary": "{n} stories, {chapters} chapters in total.",
         "history.empty": "No downloads recorded yet.",

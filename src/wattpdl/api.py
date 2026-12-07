@@ -26,6 +26,14 @@ HEADERS = {
 # not documented as thread-safe). Requests to the same host reuse the pooled
 # connection either way; that is where almost all of the time is saved.
 _thread_local = threading.local()
+_proxy = {"url": None}
+
+
+def set_proxy(proxy_url) -> None:
+    """Route every HTTP request through `proxy_url` (http:// or https://).
+    Useful when a network blocks Wattpad; the HTTPS_PROXY environment variable
+    works too (requests reads it automatically)."""
+    _proxy["url"] = (proxy_url or "").strip() or None
 
 
 def _http_session() -> requests.Session:
@@ -36,6 +44,8 @@ def _http_session() -> requests.Session:
         adapter = requests.adapters.HTTPAdapter(pool_connections=1, pool_maxsize=50)
         session.mount("https://", adapter)
         session.mount("http://", adapter)
+        if _proxy["url"]:
+            session.proxies.update({"http": _proxy["url"], "https": _proxy["url"]})
         _thread_local.session = session
     return session
 

@@ -90,7 +90,7 @@
 | **Adaptive rate limit** | The delay between chapters slows down automatically when Wattpad starts limiting requests (429/503), then gradually speeds up again |
 | **Metadata cache** | Story info is cached briefly so repeated attempts in a short time do not always hit the API |
 | **Specific error messages** | Different messages for a deleted story (404) vs a private/restricted one (403) |
-| **HTTP tuning** | `--retries N` sets the retry count per chapter before skipping (default 3, max 10), `--timeout N` is the timeout in seconds for every HTTP request |
+| **HTTP tuning** | `--retries N` sets the retry count per chapter before skipping (default 3, max 10), `--timeout N` is the timeout in seconds for every HTTP request, `--proxy URL` routes requests through an HTTP(S) proxy |
 | **Download report** | `--report PATH.json` or `.csv` writes a machine-readable report of every download in the run |
 | **Download history** | Every successful download is recorded locally; `--history` (or `--history --json`) shows the last entries. `--no-library` skips recording for privacy |
 | **Author info** | `--author-info USER` lists an author's stories with chapter totals, no download |
@@ -499,6 +499,7 @@ wattpdl --id 398440633 --mode 1 --format docx
 | `--info` | Show a story's details without downloading anything |
 | `--retries` | Retries per chapter before it is skipped (default 3, max 10) |
 | `--timeout` | Timeout for every HTTP request in seconds (default 20) |
+| `--proxy` | Route every request through an HTTP(S) proxy (or set `HTTPS_PROXY`) |
 | `--dry-run` | Simulate a download: show the target file and chapter counts, write nothing |
 | `--version` | Show the wattpdl version |
 | `--report` | Write a JSON or CSV report of all downloads in the run |
@@ -734,6 +735,7 @@ Lint, the dependency audit, tests, and the build check must be green before ever
 | `404` error / "No chapters found" | Make sure the ID/link is correct & the story is not private |
 | Folder cannot be created | Check that the path is valid & you have write permission there |
 | The process hangs on one chapter | Check your internet connection and run again, progress will continue |
+| `Connection reset by peer` on every request | Run `wattpdl --doctor`: if both API hosts fail, your network blocks Wattpad. Try another network or `--proxy URL` |
 
 ---
 
