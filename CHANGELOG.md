@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.0.3
+
+### Bug fixes
+
+- **Search falls back to the mirror API host.** If `www.wattpad.com` keeps resetting the connection after every retry, `--search` retries the same query on `api.wattpad.com` (the same public API, verified for search, story info, author lists, and chapter text). This targets networks or WAFs that reset one hostname only.
+- **Search errors now point to `--doctor`**, which checks API connectivity, dependencies, folders, and preferences in one command.
+
 ## v2.0.2
 
 ### Bug fixes

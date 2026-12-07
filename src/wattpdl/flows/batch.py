@@ -199,6 +199,7 @@ def run_search(args) -> None:
     except requests.RequestException as e:
         console.print(f"[danger]{t('err.api_access')}[/danger] {e}")
         console.print(f"[muted]{t('hint.check_connection')}[/muted]")
+        console.print(f"[muted]{t('hint.run_doctor')}[/muted]")
         sys.exit(1)
 
     if args.search_status:

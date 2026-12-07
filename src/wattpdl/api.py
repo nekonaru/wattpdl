@@ -39,6 +39,11 @@ def _http_session() -> requests.Session:
         _thread_local.session = session
     return session
 
+API_HOST = "https://www.wattpad.com"
+# Mirror of the same public API. Used as a fallback when the main host keeps
+# resetting connections (some networks/WAFs reset one hostname only).
+API_FALLBACK_HOST = "https://api.wattpad.com"
+
 STORY_INFO_URL = (
     "https://www.wattpad.com/api/v3/stories/{story_id}"
     "?fields=id,title,description,cover,tags,createDate,completed,"
@@ -51,6 +56,7 @@ AUTHOR_STORIES_URL = (
     "?fields=stories(id,title,numParts,completed)"
 )
 SEARCH_URL = "https://www.wattpad.com/api/v3/stories"
+SEARCH_FALLBACK_URL = f"{API_FALLBACK_HOST}/api/v3/stories"
 SEARCH_FIELDS = "stories(id,title,numParts,completed,voteCount,language(id,name),createDate,modifyDate,user(name))"
 
 DELAY_SECONDS = 0.5   # base delay between chapters (do not remove)
@@ -58,6 +64,36 @@ MAX_RETRIES = 3       # default chapter download retry count
 SEARCH_RETRIES = 3    # search retries for transient connection resets / 5xx
 DEFAULT_TIMEOUT = 20  # default HTTP timeout in seconds
 MAX_IMAGE_BYTES = 25 * 1024 * 1024  # max size of a downloaded image (cover or inline), 25 MB
+
+
+RETRYABLE_STATUSES = (429, 500, 502, 503, 504)
+
+
+def _get_with_retries(url, params=None, timeout=None, attempts=SEARCH_RETRIES, fallback_url=None):
+    """GET `url` with retry and backoff on transient failures (connection resets,
+    timeouts, 429/5xx), then the same attempts on `fallback_url` (the mirror host)
+    when every attempt on the main host failed. Other HTTP errors (for example
+    404) are raised immediately, without retrying.
+
+    Return the successful response. If everything failed, raise the last error.
+    """
+    targets = [url] + ([fallback_url] if fallback_url else [])
+    last_error = None
+    for target_index, target in enumerate(targets):
+        for attempt in range(1, attempts + 1):
+            try:
+                resp = _http_session().get(target, params=params, timeout=timeout or DEFAULT_TIMEOUT)
+                resp.raise_for_status()
+                return resp
+            except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
+                status = getattr(getattr(e, "response", None), "status_code", None)
+                if status is not None and status not in RETRYABLE_STATUSES:
+                    raise
+                last_error = e
+                more_tries = attempt < attempts or target_index < len(targets) - 1
+                if more_tries:
+                    time.sleep(attempt)
+    raise last_error
 
 
 class WattpadAPIError(Exception):
@@ -193,22 +229,12 @@ def search_stories(query: str, timeout: int | None = None, limit: int = 10) -> l
     if not query:
         return []
     limit = max(1, min(int(limit), 100))
-    for attempt in range(1, SEARCH_RETRIES + 1):
-        try:
-            resp = _http_session().get(
-                SEARCH_URL,
-                params={"query": query, "fields": SEARCH_FIELDS, "limit": limit},
-                timeout=timeout or DEFAULT_TIMEOUT,
-            )
-            resp.raise_for_status()
-            break
-        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
-            status = getattr(getattr(e, "response", None), "status_code", None)
-            if status is not None and status not in (429, 500, 502, 503, 504):
-                raise
-            if attempt == SEARCH_RETRIES:
-                raise
-            time.sleep(attempt)
+    resp = _get_with_retries(
+        SEARCH_URL,
+        params={"query": query, "fields": SEARCH_FIELDS, "limit": limit},
+        timeout=timeout,
+        fallback_url=SEARCH_FALLBACK_URL,
+    )
     data = resp.json()
     stories = data.get("stories", [])
     return [
