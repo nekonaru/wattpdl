@@ -90,7 +90,7 @@
 | **Rate-limit adaptif** | Jeda antar chapter otomatis melambat kalau Wattpad mulai membatasi (429/503), lalu pelan-pelan cepat lagi |
 | **Cache metadata** | Info cerita di-cache singkat supaya percobaan berulang dalam waktu dekat tidak selalu hit API |
 | **Pesan error spesifik** | Bedakan pesan untuk cerita dihapus (404) vs private/dibatasi (403) |
-| **HTTP tuning** | `--retries N` mengatur jumlah retry per chapter sebelum dilewati (default 3, maksimal 10), `--timeout N` timeout dalam detik untuk setiap request HTTP |
+| **HTTP tuning** | `--retries N` mengatur jumlah retry per chapter sebelum dilewati (default 3, maksimal 10), `--timeout N` timeout dalam detik untuk setiap request HTTP, `--proxy URL` mengarahkan request lewat proxy HTTP(S) |
 | **Laporan unduhan** | `--report PATH.json` atau `.csv` menulis laporan machine-readable untuk semua unduhan dalam satu sesi |
 | **Riwayat unduhan** | Setiap unduhan sukses tercatat lokal; `--history` (atau `--history --json`) menampilkan entri terakhir. `--no-library` melewati pencatatan untuk privasi |
 | **Info penulis** | `--author-info USER` menampilkan daftar cerita penulis beserta total chapter tanpa mengunduh |
@@ -501,6 +501,7 @@ wattpdl --id 398440633 --mode 1 --format docx
 | `--info` | Tampilkan detail cerita tanpa mengunduh apa pun |
 | `--retries` | Jumlah retry per chapter sebelum dilewati (default 3, maksimal 10) |
 | `--timeout` | Timeout untuk setiap request HTTP dalam detik (default 20) |
+| `--proxy` | Arahkan semua request lewat proxy HTTP(S) (atau set `HTTPS_PROXY`) |
 | `--dry-run` | Simulasi unduhan: tampilkan file tujuan dan jumlah chapter, tidak menulis apa pun |
 | `--version` | Tampilkan versi wattpdl |
 | `--report` | Tulis laporan JSON atau CSV untuk semua unduhan dalam sesi ini |
@@ -736,6 +737,7 @@ Lint, dependency audit, test, dan build check harus hijau sebelum setiap push (b
 | Error `404` / "Tidak ada chapter ditemukan" | Pastikan ID/link benar & cerita tidak di-private |
 | Folder tidak bisa dibuat | Cek path valid & kamu punya izin tulis di sana |
 | Proses macet di satu chapter | Cek koneksi internet, jalankan ulang, progress akan lanjut |
+| `Connection reset by peer` di setiap request | Jalankan `wattpdl --doctor`: kalau kedua host API gagal, jaringanmu memblokir Wattpad. Coba jaringan lain atau `--proxy URL` |
 
 ---
 

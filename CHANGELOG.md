@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.0.4
+
+### New features
+
+- **`--proxy URL`** routes every request through an HTTP(S) proxy, for networks that block Wattpad (`HTTPS_PROXY` still works too).
+
+### Improvements
+
+- **`--doctor` checks both API hosts.** It now reports `www.wattpad.com` and `api.wattpad.com` separately, and prints a hint (browser/curl check, `--proxy`) when the API cannot be reached.
+- **Troubleshooting entry** for `Connection reset by peer` in both READMEs.
+
 ## v2.0.3
 
 ### Bug fixes

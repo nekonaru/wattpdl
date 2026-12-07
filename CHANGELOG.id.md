@@ -2,6 +2,17 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.0.4
+
+### Fitur baru
+
+- **`--proxy URL`** mengarahkan semua request lewat proxy HTTP(S), untuk jaringan yang memblokir Wattpad (`HTTPS_PROXY` tetap berfungsi).
+
+### Peningkatan
+
+- **`--doctor` mengecek kedua host API.** Sekarang melaporkan `www.wattpad.com` dan `api.wattpad.com` terpisah, dan menampilkan saran (cek browser/curl, `--proxy`) kalau API tidak bisa dijangkau.
+- **Entri troubleshooting** untuk `Connection reset by peer` di kedua README.
+
 ## v2.0.3
 
 ### Perbaikan bug

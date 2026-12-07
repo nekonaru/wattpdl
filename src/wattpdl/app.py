@@ -54,6 +54,8 @@ def main():
     args = cli_args.parse_args()  # parse_args also sets the display language (i18n)
     cli.set_verbosity(quiet=args.quiet, verbose=args.verbose)
     REPORT_ENTRIES.clear()
+    if args.proxy:
+        api.set_proxy(args.proxy)
 
     if args.completion:
         print(completion_script(args.completion))
