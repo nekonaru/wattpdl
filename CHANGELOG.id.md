@@ -2,6 +2,13 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.0.3
+
+### Perbaikan bug
+
+- **Search beralih ke host API mirror.** Kalau `www.wattpad.com` terus mereset koneksi setelah semua retry, `--search` mencoba ulang query yang sama di `api.wattpad.com` (API publik yang sama, sudah diverifikasi untuk search, info cerita, daftar penulis, dan teks chapter). Ini menyasar jaringan atau WAF yang hanya mereset satu hostname.
+- **Pesan error search kini mengarahkan ke `--doctor`**, yang mengecek konektivitas API, dependency, folder, dan preferensi dalam satu perintah.
+
 ## v2.0.2
 
 ### Perbaikan bug
