@@ -122,7 +122,8 @@ def main():
     else:
         run_interactive(args)
 
-    if args.report and REPORT_ENTRIES:
+    if args.report:
+        # Always written when asked (even an empty list), so scripts can rely on the file.
         write_report(args.report)
         console.print(f"[muted]{t('report.written', path=args.report)}[/muted]")
 

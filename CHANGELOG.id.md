@@ -2,6 +2,16 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.1.0
+
+Penulisan resume lebih cepat dan siklus watch lebih murah.
+
+### Peningkatan
+
+- **Journal resume append-only.** Progress sekarang ditambahkan satu chapter per baris (`~/.wattpdl/progress/<id>.jsonl`) alih-alih menulis ulang seluruh JSON setelah tiap chapter. Untuk cerita 400 chapter: 0,16 detik alih-alih 5,4 detik, dan 4,8 MB tulis alih-alih sekitar 1 GB. File progress `.json` lama tetap dibaca, jadi resume yang sudah ada tetap jalan.
+- **Siklus watch hanya mengambil chapter baru.** `--watch` sekarang menyimpan resume cache setelah siklus sukses, jadi unduhan ulang berikutnya memakai semua chapter yang sudah ada dan hanya meminta yang baru. File output tetap ditulis utuh.
+- **`--report` selalu ditulis.** Kalau `--report` diberikan, file (JSON atau CSV) tetap ditulis walau tidak ada yang diunduh, jadi script bisa mengandalkannya.
+
 ## v2.0.4
 
 ### Fitur baru

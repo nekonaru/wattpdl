@@ -89,4 +89,6 @@ class TestMainRouting:
         seen = []
         monkeypatch.setattr(app_mod, "write_report", lambda *a, **kw: seen.append(a))
         run(["--id", "11", "--mode", "1", "--report", "out.json"], monkeypatch)
-        assert seen == []
+        # --report always writes the file, even when nothing was downloaded
+        # (the fake download adds no report entries), so scripts can rely on it.
+        assert len(seen) == 1
