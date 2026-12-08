@@ -421,7 +421,7 @@ Judul_Cerita.zip
 
 ### Resume otomatis
 
-Kalau proses unduh terhenti di tengah jalan (koneksi putus, terminal ditutup, laptop mati), setiap chapter yang **sudah berhasil** diunduh tersimpan otomatis di `~/.wattpdl/progress/<id_cerita>.json`.
+Kalau proses unduh terhenti di tengah jalan (koneksi putus, terminal ditutup, laptop mati), setiap chapter yang **sudah berhasil** diunduh tersimpan otomatis di `~/.wattpdl/progress/<id_cerita>.jsonl` (journal append-only; file `.json` lama tetap dibaca).
 
 Jalankan lagi dengan cerita yang sama (ID/link sama), dan WattPDL akan:
 

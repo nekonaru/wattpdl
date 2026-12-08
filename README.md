@@ -419,7 +419,7 @@ Story_Title.zip
 
 ### Automatic resume
 
-If the download stops midway (connection lost, terminal closed, laptop shut down), every chapter that **already succeeded** is saved automatically in `~/.wattpdl/progress/<story_id>.json`.
+If the download stops midway (connection lost, terminal closed, laptop shut down), every chapter that **already succeeded** is saved automatically in `~/.wattpdl/progress/<story_id>.jsonl` (an append-only journal; older `.json` files are still read).
 
 Run again with the same story (same ID/link), and WattPDL will:
 

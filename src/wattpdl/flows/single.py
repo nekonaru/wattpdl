@@ -230,6 +230,9 @@ def run_watch(args) -> None:
                     meta=meta, cover_bytes=cover_bytes, skip_existing=False,
                     workers=args.workers, include_images=args.include_images, language=args.lang,
                     retries=args.retries, timeout=args.timeout, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size,
+                    # Keep the resume cache so the next watch cycle only fetches the
+                    # chapters that are new since this one (the file is still written in full).
+                    keep_progress_on_success=True,
                 )
                 last_known_parts = len(parts)
             elif parts is not None:
