@@ -2,6 +2,20 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.2.0
+
+Perbaikan kesetiaan output untuk format yang sudah ada.
+
+### Perbaikan bug
+
+- **Gambar EPUB memakai media type aslinya.** Gambar inline dan cover dulu disimpan sebagai `image/jpeg` dengan nama `.jpg` padahal isinya PNG, yang bisa ditolak atau salah render oleh reader yang ketat. Format sekarang dideteksi (PNG, JPEG, GIF, WebP, BMP, TIFF) dan nama file serta media type-nya sesuai.
+- **Isi script dan style dibuang dari teks chapter.** Blok `<script>`/`<style>` dulu meninggalkan teks JavaScript/CSS di chapter hasil unduhan; hanya tag-nya yang dihapus. Sekarang seluruh blok dibuang, jadi output `.txt`, `.md`, `.docx`, `.epub`, dan `.pdf` hanya berisi teks cerita.
+- **Gambar inline duplikat hanya diunduh sekali.** Kalau satu chapter menampilkan URL gambar yang sama beberapa kali, gambar itu diambil dan disisipkan sekali.
+
+### Peningkatan
+
+- **Gambar DOCX diskalakan sesuai halaman.** Gambar dibatasi lebar 4 inci dan tinggi 6,5 inci (rasio tetap), alih-alih lebar tetap yang bisa membuat strip webtoon setinggi puluhan inci di Word.
+
 ## v2.1.0
 
 Penulisan resume lebih cepat dan siklus watch lebih murah.

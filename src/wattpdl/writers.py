@@ -37,12 +37,39 @@ def _atomic_output(path):
 
 def html_to_text(raw_html: str) -> str:
     """Convert Wattpad HTML to clean plain text."""
-    text = re.sub(r"</p>",       "\n\n", raw_html, flags=re.IGNORECASE)
+    # Drop script/style blocks with their content first: stripping only the
+    # tags would leave JavaScript/CSS text inside the downloaded chapter.
+    text = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", "", raw_html, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"</p>",       "\n\n", text, flags=re.IGNORECASE)
     text = re.sub(r"<br\s*/?>",  "\n",   text, flags=re.IGNORECASE)
     text = re.sub(r"<[^>]+>",   "",     text)
     text = html.unescape(text)
     text = re.sub(r"\n{3,}",    "\n\n", text)
     return text.strip()
+
+
+def _image_extension_and_media_type(img_bytes: bytes) -> tuple:
+    """Sniff the real image format so EPUB entries get a matching file name
+    and media type (a PNG saved as image/jpeg can be rejected by strict readers).
+    Falls back to JPEG when the bytes are unreadable."""
+    import io
+
+    fallback = (".jpg", "image/jpeg")
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(img_bytes)) as img:
+            fmt = (img.format or "").lower()
+    except Exception:
+        return fallback
+    return {
+        "jpeg": (".jpg", "image/jpeg"),
+        "png": (".png", "image/png"),
+        "gif": (".gif", "image/gif"),
+        "webp": (".webp", "image/webp"),
+        "bmp": (".bmp", "image/bmp"),
+        "tiff": (".tiff", "image/tiff"),
+    }.get(fmt, fallback)
 
 
 _WINDOWS_RESERVED_NAMES = {
@@ -193,6 +220,28 @@ def _write_paragraphs(doc, text: str) -> None:
             p.add_run(line)
 
 
+def _docx_picture_size(img_bytes: bytes, max_width: float = 4.0, max_height: float = 6.5):
+    """Width and height (in inches) that fit the page: never wider than
+    `max_width` and never taller than `max_height`, keeping the aspect ratio.
+    A very tall webtoon strip used to be inserted 4 inches wide and dozens of
+    inches tall. Return None when the size cannot be read (caller uses a default)."""
+    import io
+
+    from docx.shared import Inches
+
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(img_bytes)) as img:
+            w, h = img.size
+        if w <= 0 or h <= 0:
+            return None
+        scale = min(max_width / w, max_height / h)
+        return Inches(w * scale), Inches(h * scale)
+    except Exception:
+        return None
+
+
 def _insert_docx_cover(doc, cover_bytes: bytes) -> None:
     """Insert the cover image at the start of the Word document. A decode/insert failure must not
     break the whole file writing process; the cover is only a nice-to-have."""
@@ -201,7 +250,11 @@ def _insert_docx_cover(doc, cover_bytes: bytes) -> None:
     from docx.shared import Inches
 
     try:
-        doc.add_picture(io.BytesIO(cover_bytes), width=Inches(4))
+        size = _docx_picture_size(cover_bytes)
+        if size:
+            doc.add_picture(io.BytesIO(cover_bytes), width=size[0], height=size[1])
+        else:
+            doc.add_picture(io.BytesIO(cover_bytes), width=Inches(4))
     except Exception:
         pass
 
@@ -217,7 +270,11 @@ def _insert_docx_images(doc, images: list) -> None:
 
     for img_bytes in images or []:
         try:
-            doc.add_picture(io.BytesIO(img_bytes), width=Inches(4))
+            size = _docx_picture_size(img_bytes)
+            if size:
+                doc.add_picture(io.BytesIO(img_bytes), width=size[0], height=size[1])
+            else:
+                doc.add_picture(io.BytesIO(img_bytes), width=Inches(4))
         except Exception:
             continue
 
@@ -350,7 +407,8 @@ def _set_epub_cover(book, epub, cover_bytes: bytes) -> None:
     if not cover_bytes:
         return
     try:
-        book.set_cover("cover.jpg", cover_bytes)
+        ext, _media_type = _image_extension_and_media_type(cover_bytes)
+        book.set_cover(f"cover{ext}", cover_bytes)
     except Exception:
         pass
 
@@ -364,13 +422,14 @@ def _add_epub_inline_images(book, epub, idx: int, images: list) -> str:
     tags = []
     for n, img_bytes in enumerate(images, start=1):
         try:
-            file_name = f"images/ch{idx:03d}_img{n:02d}.jpg"
+            ext, media_type = _image_extension_and_media_type(img_bytes)
+            file_name = f"images/ch{idx:03d}_img{n:02d}{ext}"
             img_item = epub.EpubImage(
                 uid=f"img_{idx}_{n}", file_name=file_name,
-                media_type="image/jpeg", content=img_bytes,
+                media_type=media_type, content=img_bytes,
             )
             book.add_item(img_item)
-            tags.append(f'<img src="{file_name}" alt="gambar {n}"/>')
+            tags.append(f'<img src="{file_name}" alt="image {n}"/>')
         except Exception:
             continue
     return "".join(tags)
