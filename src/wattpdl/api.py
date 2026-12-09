@@ -421,4 +421,6 @@ def extract_chapter_images(html: str) -> list:
             if url.lower().startswith(("http://", "https://")):
                 urls.append(url)
                 break
-    return urls
+    # Keep the first occurrence order but download each image only once,
+    # even if the same image is embedded several times in one chapter.
+    return list(dict.fromkeys(urls))

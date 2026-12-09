@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.2.0
+
+Output fidelity fixes for the existing formats.
+
+### Bug fixes
+
+- **EPUB images carry their real media type.** Inline images and the cover used to be stored as `image/jpeg` with a `.jpg` name even when the bytes were PNG, which strict readers can reject or render wrong. The format is now detected (PNG, JPEG, GIF, WebP, BMP, TIFF) and the file name and media type match.
+- **Script and style content is stripped from chapter text.** `<script>`/`<style>` blocks used to leave their JavaScript/CSS text inside the downloaded chapter; only the tags were removed. Now the whole block is dropped, so `.txt`, `.md`, `.docx`, `.epub` and `.pdf` output contains only the story text.
+- **Duplicate inline images are downloaded once.** If a chapter embeds the same image URL several times, it is fetched and embedded once.
+
+### Improvements
+
+- **DOCX images are scaled to the page.** Images are capped at 4 inches wide and 6.5 inches tall (aspect ratio kept), instead of a fixed width that could make a tall webtoon strip dozens of inches tall in Word.
+
 ## v2.1.0
 
 Faster resume writes and cheaper watch cycles.
