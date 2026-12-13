@@ -200,6 +200,7 @@ MESSAGES = {
         "watch.check_failed": "⚠  Gagal cek update (percobaan #{iteration}): {error}",
         "watch.new_chapters": "\n✨ Chapter baru terdeteksi! ({old} → {new} chapter). Mengunduh ulang…",
         "watch.no_new": "↻ Belum ada chapter baru ({n} chapter). Cek lagi dalam {interval} detik…",
+        "watch.retry_incomplete": "Siklus sebelumnya belum lengkap; mencoba ulang chapter yang hilang…",
         "watch.max_reached": "Batas jumlah pengecekan tercapai, mode watch berhenti.",
         "watch.stopped": "\nMode watch dihentikan.",
 
@@ -240,6 +241,8 @@ MESSAGES = {
         "val.mode_required": "--mode wajib diisi kalau pakai --id (mode non-interaktif).",
         "val.chapters_required": "--chapters wajib diisi untuk --mode 3, contoh: --chapters 1,3,5-8",
         "val.chapter_required": "--chapter wajib diisi untuk --mode 4, contoh: --chapter 5",
+        "val.chapters_mode": "--chapters hanya berlaku untuk --mode 3.",
+        "val.chapter_mode": "--chapter hanya berlaku untuk --mode 4.",
         "val.workers_min": "--workers minimal 1.",
         "val.retries_min": "--retries minimal 1.",
         "val.retries_max": "--retries maksimal 10.",
@@ -580,6 +583,7 @@ MESSAGES = {
         "watch.check_failed": "⚠  Update check failed (attempt #{iteration}): {error}",
         "watch.new_chapters": "\n✨ New chapters detected! ({old} → {new} chapters). Downloading again…",
         "watch.no_new": "↻ No new chapters yet ({n} chapters). Checking again in {interval} seconds…",
+        "watch.retry_incomplete": "Previous cycle was incomplete; retrying the missing chapters…",
         "watch.max_reached": "Check limit reached, watch mode stopped.",
         "watch.stopped": "\nWatch mode stopped.",
 
@@ -620,6 +624,8 @@ MESSAGES = {
         "val.mode_required": "--mode is required when using --id (non-interactive mode).",
         "val.chapters_required": "--chapters is required for --mode 3, example: --chapters 1,3,5-8",
         "val.chapter_required": "--chapter is required for --mode 4, example: --chapter 5",
+        "val.chapters_mode": "--chapters only applies to --mode 3.",
+        "val.chapter_mode": "--chapter only applies to --mode 4.",
         "val.workers_min": "--workers must be at least 1.",
         "val.retries_min": "--retries must be at least 1.",
         "val.retries_max": "--retries must be at most 10.",

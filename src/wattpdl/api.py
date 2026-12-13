@@ -66,12 +66,17 @@ STORY_INFO_URL = (
     "?fields=id,title,description,cover,tags,createDate,completed,"
     "user(name),numParts,parts(id,title)"
 )
+# Same v3 endpoints on the mirror host, used with the same retry/fallback
+# logic as search: a network that resets www.wattpad.com may still reach
+# api.wattpad.com (see _get_with_retries).
+STORY_INFO_FALLBACK_URL = STORY_INFO_URL.replace(API_HOST, API_FALLBACK_HOST)
 CHAPTER_TEXT_URL = "https://www.wattpad.com/apiv2/storytext?id={part_id}"
 
 AUTHOR_STORIES_URL = (
     "https://www.wattpad.com/api/v3/users/{username}/stories"
     "?fields=stories(id,title,numParts,completed)"
 )
+AUTHOR_STORIES_FALLBACK_URL = AUTHOR_STORIES_URL.replace(API_HOST, API_FALLBACK_HOST)
 SEARCH_URL = "https://www.wattpad.com/api/v3/stories"
 SEARCH_FALLBACK_URL = f"{API_FALLBACK_HOST}/api/v3/stories"
 SEARCH_FIELDS = "stories(id,title,numParts,completed,voteCount,language(id,name),createDate,modifyDate,user(name))"
@@ -210,9 +215,9 @@ def get_story_info(story_id: str, timeout: int | None = None) -> tuple[str, str,
     requests.HTTPError.
     """
     url = STORY_INFO_URL.format(story_id=story_id)
-    resp = _http_session().get(url, timeout=timeout or DEFAULT_TIMEOUT)
     try:
-        resp.raise_for_status()
+        resp = _get_with_retries(url, timeout=timeout,
+                                 fallback_url=STORY_INFO_FALLBACK_URL.format(story_id=story_id))
     except requests.HTTPError as e:
         _raise_specific_http_error(e, context=t("api.context_story"))
     data = resp.json()
@@ -278,10 +283,11 @@ def get_author_stories(username: str, timeout: int | None = None) -> list:
     Used by the `--user <username>` feature (download all or selected stories
     from one author at once, without looking up IDs one by one).
     """
-    url = AUTHOR_STORIES_URL.format(username=quote(str(username), safe=""))
-    resp = _http_session().get(url, timeout=timeout or DEFAULT_TIMEOUT)
+    quoted_username = quote(str(username), safe="")
+    url = AUTHOR_STORIES_URL.format(username=quoted_username)
     try:
-        resp.raise_for_status()
+        resp = _get_with_retries(url, timeout=timeout,
+                                 fallback_url=AUTHOR_STORIES_FALLBACK_URL.format(username=quoted_username))
     except requests.HTTPError as e:
         _raise_specific_http_error(e, context=t("api.context_author"))
     data = resp.json()

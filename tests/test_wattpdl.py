@@ -684,10 +684,18 @@ class TestIntegrationMockHttp:
             api_mod.get_story_info("403")
 
     @responses_lib.activate
-    def test_other_http_error_still_raised_as_is(self):
+    def test_other_http_error_still_raised_as_is(self, monkeypatch):
+        # Story info now retries and falls back to the mirror host (like
+        # search), so a 500 must be served by both hosts to surface as-is.
+        monkeypatch.setattr(api_mod.time, "sleep", lambda seconds: None)
         responses_lib.add(
             responses_lib.GET,
             api_mod.STORY_INFO_URL.format(story_id="500"),
+            status=500,
+        )
+        responses_lib.add(
+            responses_lib.GET,
+            api_mod.STORY_INFO_FALLBACK_URL.format(story_id="500"),
             status=500,
         )
         with pytest.raises(requests.HTTPError):
@@ -1879,10 +1887,10 @@ class TestSearchFlow:
         ]
         monkeypatch.setattr(app_mod.api, "search_stories", lambda *a, **kw: fake_stories)
 
-        def fake_fetch(story_id, use_cache=True, timeout=None):
-            return (f"Judul {story_id}", "Penulis", [{"id": 1, "title": "Ch1"}], {})
+        def fake_fetch(story_id, timeout=None):
+            return (f"Judul {story_id}", "Penulis", [{"id": 1, "title": "Ch1"}], {}), None
 
-        monkeypatch.setattr(app_mod, "fetch_story_or_exit", fake_fetch)
+        monkeypatch.setattr(app_mod, "_fetch_story_tolerant", fake_fetch)
         self.calls = []
         monkeypatch.setattr(app_mod, "run_download", lambda *a, **kw: self.calls.append((a, kw)))
         return fake_stories
@@ -1976,10 +1984,10 @@ class TestSearchPaging:
         ]
         monkeypatch.setattr(app_mod.api, "search_stories", lambda *a, **kw: fake_stories)
 
-        def fake_fetch(story_id, use_cache=True, timeout=None):
-            return (f"Judul {story_id}", "Penulis", [{"id": 1, "title": "Ch1"}], {})
+        def fake_fetch(story_id, timeout=None):
+            return (f"Judul {story_id}", "Penulis", [{"id": 1, "title": "Ch1"}], {}), None
 
-        monkeypatch.setattr(app_mod, "fetch_story_or_exit", fake_fetch)
+        monkeypatch.setattr(app_mod, "_fetch_story_tolerant", fake_fetch)
         self.calls = []
         monkeypatch.setattr(app_mod, "run_download", lambda *a, **kw: self.calls.append((a, kw)))
         monkeypatch.setattr(app_mod, "_ask_file_format", lambda config: "1")

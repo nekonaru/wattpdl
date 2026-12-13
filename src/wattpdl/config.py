@@ -6,6 +6,8 @@ Stored in ~/.wattpdl/config.json.
 import json
 import pathlib
 
+from .stateio import write_text_atomic
+
 CONFIG_DIR = pathlib.Path.home() / ".wattpdl"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 
@@ -47,5 +49,4 @@ def save_config(**updates) -> None:
     """Save/merge new preferences into the on-disk config."""
     config = load_config()
     config.update(updates)
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_text(json.dumps(config, indent=2), encoding="utf-8")
+    write_text_atomic(CONFIG_FILE, json.dumps(config, indent=2))

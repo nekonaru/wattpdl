@@ -12,6 +12,7 @@ import pathlib
 import time
 
 from . import __version__
+from .stateio import write_text_atomic
 
 PYPI_URL = "https://pypi.org/pypi/wattpdl/json"
 CACHE_FILE = pathlib.Path.home() / ".wattpdl" / "update_check.json"
@@ -43,8 +44,7 @@ def _load_cache() -> dict:
 
 def _save_cache(data: dict) -> None:
     try:
-        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE_FILE.write_text(json.dumps(data), encoding="utf-8")
+        write_text_atomic(CACHE_FILE, json.dumps(data))
     except OSError:
         pass
 

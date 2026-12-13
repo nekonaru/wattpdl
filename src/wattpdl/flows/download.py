@@ -28,7 +28,12 @@ def run_download(story_id, title, author, parts, mode, file_format, save_dir,
                   keep_progress_on_success=False, filename=None, formats=None,
                   no_library=False, pdf_pagesize=None, pdf_font_size=None,
                   save_preferences=True):
-    """Shared download flow for both interactive and non-interactive modes."""
+    """Shared download flow for both interactive and non-interactive modes.
+
+    Return True when every selected chapter succeeded (or there was nothing
+    to write / this was a dry run), False when at least one chapter failed
+    and a partial file was written. Batch and watch callers use this to
+    count honestly and to retry instead of marking a story done."""
     indexed_parts = resolve_chapters(mode, parts, chapters_arg, chapter_arg)
     codes = list(formats) if formats else [file_format]
     base_name = _output_base_name(title, filename)
@@ -64,7 +69,7 @@ def run_download(story_id, title, author, parts, mode, file_format, save_dir,
         console.print(f"[muted]{t('dryrun.chapters')}[/muted] [accent]{len(indexed_parts)}[/accent]")
         console.print(f"[muted]{t('dryrun.reused')}[/muted] [accent]{reused}[/accent]")
         console.print(f"[muted]{t('dryrun.to_download')}[/muted] [accent]{to_download}[/accent]")
-        return
+        return True
 
     write_targets = []
     for code, path in targets:
@@ -81,7 +86,7 @@ def run_download(story_id, title, author, parts, mode, file_format, save_dir,
                 continue
         write_targets.append((code, path))
     if not write_targets:
-        return
+        return True
 
     for _code, path in write_targets:
         console.print(f"[value]{t('info.saved_at')}[/value] [accent]{path}[/accent]")
@@ -178,3 +183,4 @@ def run_download(story_id, title, author, parts, mode, file_format, save_dir,
     # Save preferences once per run; batch flows do it at the end themselves.
     if save_preferences:
         config_mod.save_config(save_dir=str(save_dir), file_format=file_format)
+    return not failed_chapters
