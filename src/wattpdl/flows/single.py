@@ -66,6 +66,19 @@ def run_interactive(args=None):
     dry_run = args.dry_run if args else False
     retries = args.retries if args else None
     timeout = args.timeout if args else None
+    # CLI flags given alongside the interactive start are defaults, not
+    # decoration: --mode pre-selects the mode prompt, --format skips the
+    # format prompt, --chapters/--chapter are passed through, and
+    # --include-images/--workers/--no-cover are honored instead of being
+    # silently ignored (or re-asked).
+    args_mode = args.mode if args else None
+    args_format = args.format if args else None
+    args_chapters = args.chapters if args else None
+    args_chapter = args.chapter if args else None
+    args_include_images = args.include_images if args else False
+    args_no_cover = args.no_cover if args else False
+    args_workers = args.workers if args else 1
+    args_no_library = args.no_library if args else False
     console.print()
     console.print(Align.center(cli.LOGO))
     console.print(
@@ -99,15 +112,24 @@ def run_interactive(args=None):
     mode_table.add_row("4", t("mode.4"))
     console.print(mode_table)
 
-    mode = cli.Prompt.ask(f"\n[value]{t('prompt.mode')}[/value]", choices=["1", "2", "3", "4"], default="1")
+    mode = cli.Prompt.ask(f"\n[value]{t('prompt.mode')}[/value]", choices=["1", "2", "3", "4"], default=args_mode or "1")
 
-    file_format = from_app("_ask_file_format")(config)
-    codes = [file_format]
+    if args_format:
+        codes = cli_args.resolve_codes(args_format, config.get("file_format", "1"))
+        file_format = codes[0]
+    else:
+        file_format = from_app("_ask_file_format")(config)
+        codes = [file_format]
     if not dry_run:
         for code in codes:
             writers.check_format_libraries(code, console)
 
-    include_images = from_app("_ask_include_images")(file_format)
+    if args_include_images:
+        include_images = True
+    elif any(code in ("2", "3", "5") for code in codes):
+        include_images = from_app("_ask_include_images")(codes)
+    else:
+        include_images = False
 
     # The actual chapter selection (including the prompt for mode 3/4) happens inside
     # run_download() -> resolve_chapters(). Here len(parts) is enough as a
@@ -115,7 +137,9 @@ def run_interactive(args=None):
     # do download every chapter, and asking this is harmless
     # even if the user later picks only a few chapters in mode 3/4.
     workers = 1
-    if len(parts) > 3:
+    if args_workers and args_workers > 1:
+        workers = args_workers
+    elif len(parts) > 3:
         use_parallel = cli.Confirm.ask(
             f"[value]{t('prompt.parallel')}[/value]",
             default=False,
@@ -127,7 +151,7 @@ def run_interactive(args=None):
 
     step_rule(t("step.save_folder"))
     interactive_default = args.output_dir if (args and args.output_dir) else config.get("save_dir")
-    default_dir = pathlib.Path(interactive_default) if interactive_default else cli.get_default_download_dir()
+    default_dir = pathlib.Path(interactive_default).expanduser() if interactive_default else cli.get_default_download_dir()
     console.print(f"[muted]{t('info.default_folder')}[/muted] [accent]{default_dir}[/accent]")
     custom = cli.Prompt.ask(
         f"[muted]{t('prompt.custom_folder')}[/muted]",
@@ -138,13 +162,14 @@ def run_interactive(args=None):
 
     # Fetched after every question was answered: a silent network wait between
     # prompts makes people press Enter again, which then answers the next prompts.
-    cover_bytes = None if dry_run else fetch_cover(meta, False, file_format, timeout=timeout)
+    cover_bytes = None if dry_run else fetch_cover(meta, args_no_cover, codes, timeout=timeout)
 
     from_app("run_download")(story_id, title, author, parts, mode, file_format, save_dir,
+                 chapters_arg=args_chapters, chapter_arg=args_chapter,
                  meta=meta, cover_bytes=cover_bytes, interactive=True,
                  workers=workers, include_images=include_images,
-                 retries=retries, timeout=timeout, dry_run=dry_run,
-                 filename=args.filename if args else None, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size)
+                 retries=retries, timeout=timeout, dry_run=dry_run, formats=codes,
+                 filename=args.filename if args else None, no_library=args_no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size)
 
 def run_info(args) -> None:
     """Show a story's details without downloading anything."""

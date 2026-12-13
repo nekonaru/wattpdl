@@ -2,6 +2,18 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.5.0
+
+Flag CLI dan payload API sekarang diperlakukan sebagai input yang divalidasi dan dinormalisasi, bukan data yang dijamin bersih.
+
+### Perbaikan bug
+
+- **Mode interaktif menghormati flag saat startup.** `--mode` sekarang menjadi pilihan awal prompt mode, `--format` (termasuk daftar multi-format) melewati prompt format, `--chapters`/`--chapter` diteruskan ke pemilihan chapter alih-alih diabaikan, dan `--include-images`, `--workers` di atas 1, serta `--no-cover` dihormati alih-alih diam-diam ditanyakan ulang atau dibuang. Tanpa flag, prompt berperilaku persis seperti sebelumnya.
+- **Payload API yang rusak menurun, bukan crash.** `user`, `title`, atau `parts` yang null, nilai `tags` berupa string (yang dulu tiba sebagai tag satu huruf), part tanpa ID, dan author/language berupa string di hasil search sekarang dinormalisasi atau dilewati dengan fallback aman.
+- **Cerita berjudul sama tidak lagi saling menimpa dalam batch.** Cerita pertama mempertahankan nama file judul biasa; cerita berbeda berikutnya berjudul sama mendapat akhiran ID cerita (misalnya `Same_Title_102.txt`).
+- **`--lang` harus berupa kode bahasa.** Nilai seperti `id`, `en`, dan `en-US` diterima; teks bebas ditolak di awal, dan writer EPUB fallback ke `id` untuk panggilan programatik alih-alih menulis `dc:language` yang tidak valid.
+- **Folder simpan `~/` dari config di-expand.** `save_dir` seperti `~/Books` yang diatur via `--config-set` sekarang resolusi terhadap folder home, seperti `--output-dir` yang sudah berjalan, bukan membuat folder `~` literal.
+
 ## v2.4.0
 
 Ketahanan batch dan watch: kegagalan parsial tidak lagi terlihat sukses atau menghentikan sisa proses.

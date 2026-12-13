@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.5.0
+
+CLI flags and API payloads are now treated as inputs to validate and normalize, not as guaranteed-clean data.
+
+### Bug fixes
+
+- **Interactive mode honors the flags given at startup.** `--mode` now pre-selects the mode prompt, `--format` (including multi-format lists) skips the format prompt, `--chapters`/`--chapter` are passed to the chapter selection instead of being ignored, and `--include-images`, `--workers` above 1, and `--no-cover` are honored instead of being silently re-asked or dropped. Without flags, the prompts behave exactly as before.
+- **Malformed API payloads degrade instead of crashing.** A null `user`, `title`, or `parts`, a string `tags` value (which used to arrive as single-character tags), parts without IDs, and string `author`/`language` objects in search results are now normalized or skipped with safe fallbacks.
+- **Stories with the same title no longer overwrite each other in a batch.** The first story keeps the plain title file name; later different stories with the same title get a story-ID suffix (for example `Same_Title_102.txt`).
+- **`--lang` must be a language code.** Values like `id`, `en`, and `en-US` are accepted; free-form text is rejected up front, and the EPUB writers fall back to `id` for programmatic calls instead of writing an invalid `dc:language`.
+- **A `~/` save folder from config is expanded.** A `save_dir` such as `~/Books` set via `--config-set` now resolves against the home folder, like `--output-dir` already did, instead of creating a literal `~` folder.
+
 ## v2.4.0
 
 Batch and watch resilience: partial failures no longer look like success or stop the rest of the run.

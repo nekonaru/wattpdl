@@ -167,13 +167,21 @@ def format_duration(seconds: float) -> str:
     return f"{secs}{unit}"
 
 
+def _part_title(part, idx: int) -> str:
+    """Chapter title as a displayable string: a missing/null/non-string
+    title (possible in cached metadata) becomes Chapter <idx> instead of
+    crashing writers or printing "None"."""
+    title = part.get("title") if isinstance(part, dict) else None
+    return title if isinstance(title, str) and title.strip() else f"Chapter {idx}"
+
+
 def show_chapter_list(parts: list) -> None:
     """Show a table of the number + title of every chapter."""
     table = Table(box=box.SIMPLE_HEAD, padding=(0, 1), expand=False)
     table.add_column(t("table.no"), style="muted", justify="right", width=5)
     table.add_column(t("table.chapter_title"), style="value")
     for i, part in enumerate(parts, start=1):
-        table.add_row(str(i), part.get("title", f"Chapter {i}"))
+        table.add_row(str(i), _part_title(part, i))
     console.print(table)
 
 
@@ -244,7 +252,7 @@ def select_single_chapter(parts: list) -> tuple:
         console.print(f"[danger]{t('err.number_between', total=len(parts))}[/danger]")
 
     part = parts[n - 1]
-    console.print(f"[success]{t('ok.selected')}[/success] Chapter {n}: {part.get('title', '')}")
+    console.print(f"[success]{t('ok.selected')}[/success] Chapter {n}: {_part_title(part, n)}")
     return n, part
 
 
@@ -319,7 +327,7 @@ def download_chapters(
         image downloads previously never went through the rate limiter at all
         on either path."""
         part_id = part["id"]
-        chapter_title = part.get("title", f"Chapter {idx}")
+        chapter_title = _part_title(part, idx)
 
         if store is not None and store.has(part_id):
             cached = store.get(part_id) or {}
@@ -394,7 +402,7 @@ def download_chapters(
             # before (including the order of messages on screen), not just a special
             # case of ThreadPoolExecutor(max_workers=1).
             for idx, part in indexed_parts:
-                chapter_title = part.get("title", f"Chapter {idx}")
+                chapter_title = _part_title(part, idx)
                 short_title = (chapter_title[:26] + "…") if len(chapter_title) > 26 else chapter_title
                 progress.update(task, description=f"{short_title:<28}")
 
@@ -417,7 +425,7 @@ def download_chapters(
                 futures = {executor.submit(fetch_one, idx, part): (idx, part) for idx, part in indexed_parts}
                 for future in as_completed(futures):
                     idx, part = futures[future]
-                    chapter_title = part.get("title", f"Chapter {idx}")
+                    chapter_title = _part_title(part, idx)
                     _, _, text, images, was_cached, err = future.result()
                     if was_cached:
                         resumed_count += 1
