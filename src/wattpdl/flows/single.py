@@ -49,7 +49,7 @@ def run_non_interactive(args):
 
     save_dir = from_app("resolve_save_dir")(args.output_dir, config, create_dirs=not args.dry_run)
 
-    cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, file_format, timeout=args.timeout)
+    cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
 
     from_app("run_download")(
         story_id, title, author, parts, args.mode, file_format, save_dir,
@@ -223,7 +223,7 @@ def run_watch(args) -> None:
                 for code in codes:
                     writers.check_format_libraries(code, console)
                 save_dir = from_app("resolve_save_dir")(args.output_dir, config)
-                cover_bytes = fetch_cover(meta, args.no_cover, file_format, timeout=args.timeout)
+                cover_bytes = fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
                 from_app("run_download")(
                     story_id, title, author, parts, args.mode, file_format, save_dir,
                     chapters_arg=args.chapters, chapter_arg=args.chapter,

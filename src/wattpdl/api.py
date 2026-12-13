@@ -6,7 +6,7 @@ Contains every function that fetches raw data from the internet
 import re
 import threading
 import time
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import requests
 
@@ -38,15 +38,22 @@ def set_proxy(proxy_url) -> None:
 
 def _http_session() -> requests.Session:
     session = getattr(_thread_local, "session", None)
+    # Desired proxies for the current --proxy value ({} = let requests use
+    # the HTTPS_PROXY/http_proxy environment variables at request time).
+    desired = {"http": _proxy["url"], "https": _proxy["url"]} if _proxy["url"] else {}
     if session is None:
         session = requests.Session()
         session.headers.update(HEADERS)
         adapter = requests.adapters.HTTPAdapter(pool_connections=1, pool_maxsize=50)
         session.mount("https://", adapter)
         session.mount("http://", adapter)
-        if _proxy["url"]:
-            session.proxies.update({"http": _proxy["url"], "https": _proxy["url"]})
         _thread_local.session = session
+    if session.proxies != desired:
+        # The session already existed when set_proxy() was called (for
+        # example by a library embedding wattpdl): sync it instead of
+        # silently keeping the old proxy (or none) for this thread.
+        session.proxies.clear()
+        session.proxies.update(desired)
     return session
 
 API_HOST = "https://www.wattpad.com"
@@ -271,7 +278,7 @@ def get_author_stories(username: str, timeout: int | None = None) -> list:
     Used by the `--user <username>` feature (download all or selected stories
     from one author at once, without looking up IDs one by one).
     """
-    url = AUTHOR_STORIES_URL.format(username=username)
+    url = AUTHOR_STORIES_URL.format(username=quote(str(username), safe=""))
     resp = _http_session().get(url, timeout=timeout or DEFAULT_TIMEOUT)
     try:
         resp.raise_for_status()

@@ -103,7 +103,7 @@
 | **Update library** | `--update-library` re-downloads every recorded story that has new chapters, so your whole reading list stays current in one command |
 | **Library commands** | `--library` lists every recorded story, `--library-forget <id>` stops tracking one story |
 | **Watch mode** | `--watch` monitors 1 story continuously and re-downloads as soon as a new chapter appears |
-| **`--json` output** | `--library` and `--check-updates` print JSON for scripting and automation |
+| **`--json` output** | `--library`, `--check-updates`, `--search`, `--history`, and `--author-info` print JSON for scripting and automation |
 | **wattpdl update check** | Notifies you automatically when a newer wattpdl version is on PyPI |
 
 ### Interface and Experience
@@ -425,6 +425,7 @@ Run again with the same story (same ID/link), and WattPDL will:
 
 - Skip chapters that already succeeded (used from the cache, not fetched again)
 - Download only the chapters that have not succeeded yet or failed earlier
+- Re-fetch the inline images of reused chapters when `--include-images` is used (only their URLs are stored in the journal, not the image bytes)
 
 The progress file is deleted automatically once all chapters have been downloaded in a single session. To force a download from scratch, delete the `~/.wattpdl/progress/` folder manually.
 
@@ -495,7 +496,7 @@ wattpdl --id 398440633 --mode 1 --format docx
 | `--search` | Search Wattpad stories and list them by index (title, author, chapter count, status), 10 per page |
 | `--search-limit` | How many `--search` results to fetch (default 40, max 100) |
 | `--select` | Story indices from the `--search` results to download, example: `1-8,10` or `all` |
-| `--json` | With `--library` or `--check-updates`, print JSON to stdout |
+| `--json` | With `--library`, `--check-updates`, `--search`, `--history`, or `--author-info`, print JSON to stdout |
 | `--info` | Show a story's details without downloading anything |
 | `--retries` | Retries per chapter before it is skipped (default 3, max 10) |
 | `--timeout` | Timeout for every HTTP request in seconds (default 20) |

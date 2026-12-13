@@ -57,6 +57,16 @@ def main():
     if args.proxy:
         api.set_proxy(args.proxy)
 
+    # Validate before every early-return flow too: previously --doctor,
+    # --config-set, --history and friends skipped validation entirely, so an
+    # invalid --config-set item crashed with a traceback and conflicting
+    # flags (for example --doctor --id 1) were silently ignored.
+    try:
+        cli_args.validate_common_args(args)
+    except ValueError as e:
+        console.print(f"[danger]❌  {e}[/danger]")
+        sys.exit(1)
+
     if args.completion:
         print(completion_script(args.completion))
         return
@@ -72,12 +82,6 @@ def main():
     if args.config or args.config_set:
         run_config_commands(args)
         return
-
-    try:
-        cli_args.validate_common_args(args)
-    except ValueError as e:
-        console.print(f"[danger]❌  {e}[/danger]")
-        sys.exit(1)
 
     if args.ui_lang:
         # The explicit --ui-lang choice is remembered for the next session.

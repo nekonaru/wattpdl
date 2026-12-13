@@ -2,6 +2,22 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.3.0
+
+Putaran hardening mendalam atas fitur yang sudah ada: tanpa perintah baru, lebih sedikit kegagalan diam-diam dan crash.
+
+### Perbaikan bug
+
+- **Cover diambil untuk unduhan multi-format.** Dengan `--format txt,epub` cover dulu dilewati karena yang dicek hanya format pertama, jadi `.epub` dihasilkan tanpa cover. Cover sekarang diambil kalau salah satu format yang diminta memakainya (`.docx`, `.epub`, `.pdf`).
+- **HTML blok tidak lagi menggabungkan kata.** Teks di dalam `<div>`, `<li>`, heading, dan elemen blok lain dulu disatukan tanpa pemisah (`HelloWorld`), dan closing tag `</script >` dengan spasi membocorkan isinya. Elemen blok sekarang menjadi pemisah paragraf, item list menjadi baris `- `, dan spasi non-breaking menjadi spasi biasa.
+- **File lokal yang korup menurun, bukan crash.** Entri journal resume tanpa teks, timestamp string di cache metadata atau update, `save_dir` non-string di config, dan entri library/history non-objek sekarang diabaikan atau diganti default, bukan melempar `TypeError`/`AttributeError` di tengah unduhan.
+- **Validasi argumen berlaku untuk semua perintah.** `--doctor`, `--config-set`, `--history`, dan perintah standalone lain dulu melewati validasi, jadi item `--config-set` yang invalid crash dengan traceback dan flag yang bentrok seperti `--doctor --id 1` diam-diam diabaikan. Validasi sekarang jalan pertama untuk semuanya, `--workers 0` ditolak di awal juga untuk flow batch, dan `--json` diterima untuk `--history` dan `--author-info` sesuai dokumentasi.
+
+### Peningkatan
+
+- **Chapter hasil resume tetap punya gambar inline.** Journal resume sekarang menyimpan URL gambar tiap chapter (bukan bytes-nya), jadi siklus resume atau `--watch` memakai teks dari cache dan hanya mengambil ulang gambarnya, bukan menghasilkan chapter tanpa gambar secara diam-diam.
+- **`--proxy` berlaku di mana-mana.** Proxy sekarang juga mencakup cek update PyPI, dan memanggil `set_proxy()` setelah session ada akan memperbarui session itu, bukan membiarkan proxy lama.
+
 ## v2.2.0
 
 Perbaikan kesetiaan output untuk format yang sudah ada.
