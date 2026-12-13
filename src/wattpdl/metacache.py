@@ -35,12 +35,19 @@ def get_cached_story(story_id: str):
         return None
     if not isinstance(data, dict):
         return None
-    if time.time() - data.get("cached_at", 0) > TTL_SECONDS:
+    cached_at = data.get("cached_at", 0)
+    # A corrupt/hand-edited timestamp (for example a string) must read as a
+    # cache miss, not crash with TypeError on the subtraction below.
+    if not isinstance(cached_at, (int, float)) or isinstance(cached_at, bool):
         return None
-    try:
-        return data["title"], data["author"], data["parts"], data["meta"]
-    except KeyError:
+    if time.time() - cached_at > TTL_SECONDS:
         return None
+    title, author = data.get("title"), data.get("author")
+    parts, meta = data.get("parts"), data.get("meta")
+    if not (isinstance(title, str) and isinstance(author, str)
+            and isinstance(parts, list) and isinstance(meta, dict)):
+        return None
+    return title, author, parts, meta
 
 
 def save_story_cache(story_id: str, title: str, author: str, parts: list, meta: dict) -> None:

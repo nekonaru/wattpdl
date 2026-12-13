@@ -166,6 +166,7 @@ def run_history(args) -> None:
     table.add_column(t("config.value"), style="muted")
     table.add_column(t("history.at"), style="muted")
     for entry in entries[:50]:
+        formats = entry.get("formats", [])
         table.add_row(entry.get("title", "?"), str(entry.get("chapters", 0)),
-                      ", ".join(entry.get("formats", [])), str(entry.get("at", "")))
+                      ", ".join(formats) if isinstance(formats, list) else "", str(entry.get("at", "")))
     console.print(table)
