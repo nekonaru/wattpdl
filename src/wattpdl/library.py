@@ -13,6 +13,8 @@ import json
 import pathlib
 import time
 
+from .stateio import write_text_atomic
+
 LIBRARY_FILE = pathlib.Path.home() / ".wattpdl" / "library.json"
 HISTORY_FILE = pathlib.Path.home() / ".wattpdl" / "history.json"
 
@@ -38,8 +40,7 @@ def record_download(story_id: str, title: str, formats: list, chapters: int) -> 
             "story_id": str(story_id), "title": title, "formats": list(formats),
             "chapters": chapters, "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         })
-        HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
-        HISTORY_FILE.write_text(json.dumps(history[:500], ensure_ascii=False, indent=2), encoding="utf-8")
+        write_text_atomic(HISTORY_FILE, json.dumps(history[:500], ensure_ascii=False, indent=2))
     except OSError:
         pass
 
@@ -65,8 +66,7 @@ def remember_story(story_id: str, title: str, num_parts: int) -> None:
     library = load_library()
     library[str(story_id)] = {"title": title, "num_parts": num_parts}
     try:
-        LIBRARY_FILE.parent.mkdir(parents=True, exist_ok=True)
-        LIBRARY_FILE.write_text(json.dumps(library, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_text_atomic(LIBRARY_FILE, json.dumps(library, ensure_ascii=False, indent=2))
     except OSError:
         pass
 
@@ -79,8 +79,7 @@ def forget_story(story_id) -> bool:
         return False
     library.pop(str(story_id))
     try:
-        LIBRARY_FILE.parent.mkdir(parents=True, exist_ok=True)
-        LIBRARY_FILE.write_text(json.dumps(library, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_text_atomic(LIBRARY_FILE, json.dumps(library, ensure_ascii=False, indent=2))
     except OSError:
         return False
     return True

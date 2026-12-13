@@ -516,7 +516,8 @@ def write_separate_epub_zip(path: pathlib.Path, title: str, author: str, story_i
         chapter_files = [info_file]
         for idx, chapter_title, text in results:
             chap_book, _ = _build_epub_book(
-                f"{title} - {chapter_title}", author, story_id, identifier_suffix=f"ch{idx}", language=language
+                f"{title} - {chapter_title}", author, story_id, identifier_suffix=f"ch{idx}",
+                meta=meta, language=language
             )
             page = epub.EpubHtml(title=chapter_title, file_name="chapter.xhtml", lang=language)
             img_html = _add_epub_inline_images(chap_book, epub, idx, images_by_idx.get(idx))

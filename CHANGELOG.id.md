@@ -2,6 +2,24 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.4.0
+
+Ketahanan batch dan watch: kegagalan parsial tidak lagi terlihat sukses atau menghentikan sisa proses.
+
+### Perbaikan bug
+
+- **Fallback mirror sekarang mencakup info cerita dan author.** Search sudah mencoba ulang di mirror API host (`api.wattpad.com`) saat host utama terus mereset, tetapi info cerita dan daftar cerita author belum, jadi jaringan yang sama tetap gagal sebelum unduhan dimulai. Ketiganya sekarang mencoba ulang dan fallback; 404 tetap langsung gagal di host utama.
+- **`--watch` mencoba ulang siklus yang belum lengkap.** Saat satu siklus selesai dengan sebagian chapter gagal, watch tetap mencatat jumlah chapter baru lalu menunggu chapter berikutnya, sehingga file parsial tertinggal tanpa batas. Sekarang chapter yang hilang dicoba ulang pada cek berikutnya (memakai resume cache), dan baru tenang setelah satu siklus selesai penuh.
+- **Satu cerita buruk tidak lagi membatalkan batch search.** `--search --select` memakai fetch single-story yang keluar dari proses, jadi hasil pertama yang terhapus atau tidak terjangkau menghentikan semua cerita sesudahnya. Search sekarang memakai fetch tolerant yang sama seperti `--user` dan `--file`, melaporkan cerita yang gagal, lalu lanjut.
+- **Ringkasan batch menghitung unduhan parsial apa adanya.** Cerita yang unduhannya selesai dengan chapter gagal dulu terhitung sebagai terunduh di ringkasan `--user`, `--file`, dan `--search`, serta sebagai terupdate di `--update-library`. Sekarang dihitung gagal (file report per cerita sebenarnya memang sudah akurat).
+- **Chapter EPUB terpisah membawa metadata cerita.** Dalam mode zip, tiap `.epub` chapter sekarang mendapat deskripsi, tag, dan subjek completed/ongoing yang sama seperti buku info, bukan metadata kosong.
+- **`--chapters` dan `--chapter` di luar modenya ditolak.** `--mode 2 --chapters 1` dulu diam-diam mengunduh semua chapter. Flag ini sekarang mewajibkan `--mode 3` dan `--mode 4`, sehingga pilihan yang salah ketik gagal cepat daripada mengunduh hal yang salah.
+
+### Peningkatan
+
+- **ID berulang di daftar `--file` hanya diunduh sekali.** Cerita yang sama yang tertulis dua kali (misalnya sekali sebagai ID dan sekali sebagai link) dideduplikasi dengan urutan kemunculan pertama dipertahankan.
+- **File state lokal ditulis atomik.** Config, library, history, cache metadata, dan cache cek update sekarang menulis ke file sementara lalu rename ke tempatnya, sehingga gangguan di tengah tulis mempertahankan isi baik sebelumnya.
+
 ## v2.3.0
 
 Putaran hardening mendalam atas fitur yang sudah ada: tanpa perintah baru, lebih sedikit kegagalan diam-diam dan crash.

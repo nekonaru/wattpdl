@@ -87,14 +87,18 @@ def run_user_mode(args) -> None:
 
         cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
 
-        from_app("run_download")(
+        completed = from_app("run_download")(
             story_summary["id"], title, author, parts, mode, file_format, save_dir,
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
             filename=args.filename, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
         )
-        succeeded += 1
+        # A partial download (some chapters failed) must not count as success.
+        if completed is False:
+            failed += 1
+        else:
+            succeeded += 1
 
     if args.dry_run:
         console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")
@@ -155,20 +159,26 @@ def run_update_library(args) -> None:
         console.print(f"[muted]{t('dryrun.title')}[/muted]")
         return
 
+    updated = 0
     for i, (story_id, title, author, parts, meta, old_count, new_count) in enumerate(to_update, start=1):
         console.print(
             f"[primary]{t('update.story_progress', n=i, total=len(to_update), title=title, old=old_count, new=new_count)}[/primary]"
         )
         cli.reset_steps()  # reset the step numbering for every new story
         cover_bytes = fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
-        from_app("run_download")(
+        completed = from_app("run_download")(
             story_id, title, author, parts, mode, file_format, save_dir,
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout,
             keep_progress_on_success=True, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
         )
-    console.print(f"[success]{t('update.done', n=len(to_update), failed=len(failed))}[/success]")
+        # Only fully completed stories count as updated (run_download leaves
+        # the library count untouched on a partial failure, so the next
+        # --update-library run picks the story up again).
+        if completed is not False:
+            updated += 1
+    console.print(f"[success]{t('update.done', n=updated, failed=len(failed))}[/success]")
     config_mod.save_config(save_dir=str(save_dir), file_format=file_format)
 
 
@@ -290,22 +300,36 @@ def run_search(args) -> None:
             writers.check_format_libraries(code, console)
     save_dir = from_app("resolve_save_dir")(args.output_dir, config, create_dirs=not args.dry_run)
 
+    succeeded, failed = 0, 0
     for i, index in enumerate(chosen_indices, start=1):
         story_summary = stories[index - 1]
         console.print(f"[primary]{t('info.story_progress', n=i, total=len(chosen_indices), title=story_summary['title'])}[/primary]")
         cli.reset_steps()  # reset the step numbering for every new story
-        title, author, parts, meta = from_app("fetch_story_or_exit")(
-            story_summary["id"], use_cache=not args.no_cache, timeout=args.timeout
-        )
+        # Tolerant fetch, like --user/--file: one deleted or unreachable
+        # story from the results must not abort the rest of the selection.
+        info, error = from_app("_fetch_story_tolerant")(story_summary["id"], timeout=args.timeout)
+        if info is None:
+            failed += 1
+            console.print(f"[warning]{t('file.story_failed', id=story_summary['id'], error=error)}[/warning]")
+            continue
+        title, author, parts, meta = info
         cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
-        from_app("run_download")(
+        completed = from_app("run_download")(
             story_summary["id"], title, author, parts, mode, file_format, save_dir,
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
             workers=args.workers, include_images=include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
             formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
         )
+        if completed is False:
+            failed += 1
+        else:
+            succeeded += 1
 
+    if args.dry_run:
+        console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")
+    else:
+        console.print(f"[success]{t('file.done', n=succeeded, failed=failed)}[/success]")
     config_mod.save_config(save_dir=str(save_dir), file_format=file_format)
 
 def run_file_mode(args) -> None:
@@ -331,6 +355,9 @@ def run_file_mode(args) -> None:
             story_ids.append(api.extract_story_id(line))
         except ValueError:
             console.print(f"[warning]{t('warn.file_bad_line', line=line[:60])}[/warning]")
+    # A repeated line (same story as an ID and again as a link) must not
+    # download the same story twice in one batch.
+    story_ids = list(dict.fromkeys(story_ids))
     if not story_ids:
         console.print(f"[danger]{t('err.file_empty', path=path)}[/danger]")
         sys.exit(1)
@@ -355,14 +382,17 @@ def run_file_mode(args) -> None:
             continue
         title, author, parts, meta = info
         cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
-        from_app("run_download")(
+        completed = from_app("run_download")(
             story_id, title, author, parts, mode, file_format, save_dir,
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
             formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
         )
-        succeeded += 1
+        if completed is False:
+            failed += 1
+        else:
+            succeeded += 1
 
     if args.dry_run:
         console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")

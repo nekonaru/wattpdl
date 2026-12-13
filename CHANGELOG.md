@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.4.0
+
+Batch and watch resilience: partial failures no longer look like success or stop the rest of the run.
+
+### Bug fixes
+
+- **Mirror fallback now covers story and author info.** Search already retried on the mirror API host (`api.wattpad.com`) when the main host kept resetting, but story info and author story lists did not, so the same network still failed before a download could start. All three now retry and fall back; a 404 still fails immediately on the main host.
+- **`--watch` retries an incomplete cycle.** When a cycle finished with some chapters failed, watch recorded the new chapter count anyway and then waited for a future chapter, leaving the partial file in place indefinitely. It now retries the missing chapters on the next check (reusing the resume cache), and only settles once a cycle completes.
+- **One bad story no longer aborts a search batch.** `--search --select` used the single-story fetch that exits the process, so the first deleted or unreachable result stopped every story after it. Search now uses the same tolerant fetch as `--user` and `--file`, reports the failed story, and continues.
+- **Batch summaries count partial downloads honestly.** A story whose download finished with failed chapters used to count as downloaded in `--user`, `--file`, and `--search` summaries, and as updated in `--update-library`. These now count it as failed (the per-story report file was already accurate).
+- **Separate EPUB chapters carry the story metadata.** In zip mode each chapter `.epub` now gets the same description, tags, and completed/ongoing subject as the info book, instead of bare metadata.
+- **`--chapters` and `--chapter` outside their modes are rejected.** `--mode 2 --chapters 1` used to silently download every chapter. The flags now require `--mode 3` and `--mode 4` respectively, so a mistyped selection fails fast instead of downloading the wrong thing.
+
+### Improvements
+
+- **Repeated IDs in a `--file` list are downloaded once.** The same story listed twice (for example once as an ID and once as a link) is deduplicated, keeping first occurrence order.
+- **Local state files are written atomically.** Config, library, history, the metadata cache, and the update-check cache now write to a temporary file and rename it into place, so an interruption mid-write keeps the previous good content.
+
 ## v2.3.0
 
 Deep hardening pass over the existing features: no new commands, fewer silent failures and crashes.

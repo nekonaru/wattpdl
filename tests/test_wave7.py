@@ -237,7 +237,7 @@ class TestApiHardening:
                 return {"stories": []}
 
         class Session:
-            def get(self, url, timeout=None):
+            def get(self, url, timeout=None, **kw):
                 seen["url"] = url
                 return Resp()
 

@@ -58,7 +58,7 @@
 |-------|------------|
 | **4 mode unduh** | Semua jadi 1 file, semua terpisah dalam `.zip`, pilih beberapa chapter, atau cukup 1 chapter |
 | **Unduh per penulis** | `--user <username>` mengunduh semua/cerita pilihan dari satu penulis sekaligus |
-| **Batch dari file** | `--file PATH` mengunduh semua cerita di file, satu ID atau link per baris (`#` untuk komentar), dalam mode 1 atau 2 |
+| **Batch dari file** | `--file PATH` mengunduh semua cerita di file, satu ID atau link per baris (`#` untuk komentar), dalam mode 1 atau 2; ID yang berulang hanya diunduh sekali |
 | **Cari cerita** | `--search "<query>"` menampilkan cerita yang cocok dengan diberi nomor (judul, penulis, jumlah chapter, status), 10 per halaman; unduh beberapa sekaligus dengan `--select 1-8,10`. `--search-status`, `--search-min-chapters`, `--search-sort`, dan `--search-language` menyaring daftar; `--search --json` mencetaknya sebagai JSON |
 | **Mode non-interaktif** | Bisa dijalankan lewat argumen command line untuk scripting/otomatisasi, tanpa perlu jawab prompt |
 | **Resume otomatis** | Kalau proses terhenti di tengah jalan, jalankan ulang cerita yang sama, chapter yang sudah berhasil tidak diunduh ulang |
@@ -102,7 +102,7 @@
 | **Deteksi chapter baru** | `--check-updates` melaporkan cerita ongoing mana saja yang sudah punya chapter baru |
 | **Update library** | `--update-library` unduh ulang semua cerita tercatat yang punya chapter baru, jadi seluruh daftar bacaanmu terbarui dengan satu perintah |
 | **Library commands** | `--library` menampilkan semua cerita yang tercatat, `--library-forget <id>` berhenti memantau satu cerita |
-| **Mode watch** | `--watch` memantau 1 cerita terus-menerus, otomatis unduh ulang begitu ada chapter baru |
+| **Mode watch** | `--watch` memantau 1 cerita terus-menerus, otomatis unduh ulang begitu ada chapter baru; siklus yang belum lengkap dicoba ulang pada cek berikutnya |
 | **`--json` output** | `--library`, `--check-updates`, `--search`, `--history`, dan `--author-info` mencetak JSON untuk scripting dan otomatisasi |
 | **Cek update wattpdl** | Beri tahu otomatis kalau ada versi wattpdl lebih baru di PyPI |
 
@@ -738,7 +738,7 @@ Lint, dependency audit, test, dan build check harus hijau sebelum setiap push (b
 | Error `404` / "Tidak ada chapter ditemukan" | Pastikan ID/link benar & cerita tidak di-private |
 | Folder tidak bisa dibuat | Cek path valid & kamu punya izin tulis di sana |
 | Proses macet di satu chapter | Cek koneksi internet, jalankan ulang, progress akan lanjut |
-| `Connection reset by peer` di setiap request | Jalankan `wattpdl --doctor`: kalau kedua host API gagal, jaringanmu memblokir Wattpad. Coba jaringan lain atau `--proxy URL` |
+| `Connection reset by peer` di setiap request | WattPDL mencoba ulang dan otomatis fallback ke mirror API host. Kalau kedua host tetap gagal, jalankan `wattpdl --doctor`: jaringanmu kemungkinan memblokir Wattpad, coba jaringan lain atau `--proxy URL` |
 
 ---
 

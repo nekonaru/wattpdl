@@ -360,6 +360,13 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.filename_requires_id"))
     if args.info and not args.id:
         raise ValueError(t("val.info_requires_id"))
+    # --chapters/--chapter silently did nothing outside their modes (for
+    # example --mode 2 --chapters 1 downloaded every chapter), so reject
+    # the combination instead of ignoring the user's selection.
+    if args.chapters and args.mode != "3":
+        raise ValueError(t("val.chapters_mode"))
+    if args.chapter is not None and args.mode != "4":
+        raise ValueError(t("val.chapter_mode"))
     if args.update_library and args.mode is not None and args.mode not in ("1", "2"):
         raise ValueError(t("val.update_library_mode"))
     if args.user is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", args.user.strip()):

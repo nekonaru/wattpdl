@@ -196,6 +196,7 @@ def run_watch(args) -> None:
 
     iteration = 0
     last_known_parts = None
+    pending_incomplete = False  # last cycle wrote a partial file; retry it next check
     try:
         while True:
             iteration += 1
@@ -208,7 +209,9 @@ def run_watch(args) -> None:
                 console.print(f"[warning]{t('watch.check_failed', iteration=iteration, error=e)}[/warning]")
                 parts = None
 
-            if parts is not None and (last_known_parts is None or len(parts) > last_known_parts):
+            if parts is not None and (last_known_parts is None or len(parts) > last_known_parts or pending_incomplete):
+                if pending_incomplete and last_known_parts is not None and len(parts) == last_known_parts:
+                    console.print(f"[warning]{t('watch.retry_incomplete')}[/warning]")
                 if last_known_parts is not None:
                     console.print(
                         f"[success]{t('watch.new_chapters', old=last_known_parts, new=len(parts))}[/success]"
@@ -224,7 +227,7 @@ def run_watch(args) -> None:
                     writers.check_format_libraries(code, console)
                 save_dir = from_app("resolve_save_dir")(args.output_dir, config)
                 cover_bytes = fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
-                from_app("run_download")(
+                completed = from_app("run_download")(
                     story_id, title, author, parts, args.mode, file_format, save_dir,
                     chapters_arg=args.chapters, chapter_arg=args.chapter,
                     meta=meta, cover_bytes=cover_bytes, skip_existing=False,
@@ -235,6 +238,10 @@ def run_watch(args) -> None:
                     keep_progress_on_success=True,
                 )
                 last_known_parts = len(parts)
+                # A partial cycle must be retried on the next check even when
+                # the chapter count has not grown; otherwise watch would sit
+                # on the incomplete file forever until a new chapter appears.
+                pending_incomplete = completed is False
             elif parts is not None:
                 console.print(
                     f"[muted]{t('watch.no_new', n=len(parts), interval=args.watch_interval)}[/muted]"

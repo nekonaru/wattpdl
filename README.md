@@ -58,7 +58,7 @@
 |---------|-------------|
 | **4 download modes** | Everything in 1 file, everything separate in a `.zip`, pick several chapters, or just 1 chapter |
 | **Download by author** | `--user <username>` downloads all or selected stories from one author at once |
-| **Batch from file** | `--file PATH` downloads every story listed in a file, one ID or link per line (`#` for comments), in mode 1 or 2 |
+| **Batch from file** | `--file PATH` downloads every story listed in a file, one ID or link per line (`#` for comments), in mode 1 or 2; repeated IDs are downloaded once |
 | **Search stories** | `--search "<query>"` lists matching stories by index (title, author, chapter count, status), 10 per page; download several at once with `--select 1-8,10`. `--search-status`, `--search-min-chapters`, `--search-sort`, and `--search-language` filter the list; `--search --json` prints it as JSON |
 | **Non-interactive mode** | Run with command line arguments for scripting/automation, no prompts to answer |
 | **Automatic resume** | If the process stops midway, run the same story again: chapters that already succeeded are not downloaded again |
@@ -102,7 +102,7 @@
 | **New chapter detection** | `--check-updates` reports which ongoing stories already have new chapters |
 | **Update library** | `--update-library` re-downloads every recorded story that has new chapters, so your whole reading list stays current in one command |
 | **Library commands** | `--library` lists every recorded story, `--library-forget <id>` stops tracking one story |
-| **Watch mode** | `--watch` monitors 1 story continuously and re-downloads as soon as a new chapter appears |
+| **Watch mode** | `--watch` monitors 1 story continuously and re-downloads as soon as a new chapter appears; an incomplete cycle is retried on the next check |
 | **`--json` output** | `--library`, `--check-updates`, `--search`, `--history`, and `--author-info` print JSON for scripting and automation |
 | **wattpdl update check** | Notifies you automatically when a newer wattpdl version is on PyPI |
 
@@ -736,7 +736,7 @@ Lint, the dependency audit, tests, and the build check must be green before ever
 | `404` error / "No chapters found" | Make sure the ID/link is correct & the story is not private |
 | Folder cannot be created | Check that the path is valid & you have write permission there |
 | The process hangs on one chapter | Check your internet connection and run again, progress will continue |
-| `Connection reset by peer` on every request | Run `wattpdl --doctor`: if both API hosts fail, your network blocks Wattpad. Try another network or `--proxy URL` |
+| `Connection reset by peer` on every request | WattPDL retries and falls back to the mirror API host automatically. If both hosts still fail, run `wattpdl --doctor`: your network likely blocks Wattpad, so try another network or `--proxy URL` |
 
 ---
 

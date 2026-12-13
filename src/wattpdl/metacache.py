@@ -15,6 +15,8 @@ import json
 import pathlib
 import time
 
+from .stateio import write_text_atomic
+
 CACHE_DIR = pathlib.Path.home() / ".wattpdl" / "cache"
 TTL_SECONDS = 300  # 5 minutes
 
@@ -55,13 +57,12 @@ def save_story_cache(story_id: str, title: str, author: str, parts: list, meta: 
     no permission, etc.) must not disturb the main flow; the cache is only an
     optimization, not an essential part."""
     try:
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        _cache_path(story_id).write_text(
+        write_text_atomic(
+            _cache_path(story_id),
             json.dumps(
                 {"cached_at": time.time(), "title": title, "author": author, "parts": parts, "meta": meta},
                 ensure_ascii=False,
             ),
-            encoding="utf-8",
         )
     except OSError:
         pass
