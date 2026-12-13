@@ -103,7 +103,7 @@
 | **Update library** | `--update-library` unduh ulang semua cerita tercatat yang punya chapter baru, jadi seluruh daftar bacaanmu terbarui dengan satu perintah |
 | **Library commands** | `--library` menampilkan semua cerita yang tercatat, `--library-forget <id>` berhenti memantau satu cerita |
 | **Mode watch** | `--watch` memantau 1 cerita terus-menerus, otomatis unduh ulang begitu ada chapter baru |
-| **`--json` output** | `--library` dan `--check-updates` mencetak JSON untuk scripting dan otomatisasi |
+| **`--json` output** | `--library`, `--check-updates`, `--search`, `--history`, dan `--author-info` mencetak JSON untuk scripting dan otomatisasi |
 | **Cek update wattpdl** | Beri tahu otomatis kalau ada versi wattpdl lebih baru di PyPI |
 
 ### Antarmuka dan Pengalaman
@@ -427,6 +427,7 @@ Jalankan lagi dengan cerita yang sama (ID/link sama), dan WattPDL akan:
 
 - Melewati chapter yang sudah berhasil (dipakai dari cache, tidak fetch ulang)
 - Hanya mengunduh chapter yang belum berhasil / gagal sebelumnya
+- Mengambil ulang gambar inline chapter yang dipakai ulang kalau `--include-images` dipakai (hanya URL-nya yang disimpan di journal, bukan bytes gambarnya)
 
 File progress otomatis dihapus setelah semua chapter berhasil diunduh dalam satu sesi. Kalau mau paksa unduh ulang dari awal, hapus manual folder `~/.wattpdl/progress/`.
 
@@ -497,7 +498,7 @@ wattpdl --id 398440633 --mode 1 --format docx
 | `--search` | Cari cerita Wattpad dan tampilkan dengan nomor (judul, penulis, jumlah chapter, status), 10 per halaman |
 | `--search-limit` | Berapa banyak hasil `--search` yang diambil (default 40, maksimal 100) |
 | `--select` | Indeks cerita dari hasil `--search` yang diunduh, contoh: `1-8,10` atau `all` |
-| `--json` | Untuk `--library` atau `--check-updates`, cetak JSON ke stdout |
+| `--json` | Untuk `--library`, `--check-updates`, `--search`, `--history`, atau `--author-info`, cetak JSON ke stdout |
 | `--info` | Tampilkan detail cerita tanpa mengunduh apa pun |
 | `--retries` | Jumlah retry per chapter sebelum dilewati (default 3, maksimal 10) |
 | `--timeout` | Timeout untuk setiap request HTTP dalam detik (default 20) |

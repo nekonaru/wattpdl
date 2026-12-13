@@ -331,14 +331,20 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.filters_require_search"))
     if args.timeout < 1:
         raise ValueError(t("val.timeout_min"))
+    if args.workers < 1:
+        # Checked here (not only for --id) so batch flows such as --user /
+        # --search reject --workers 0 up front instead of crashing inside
+        # ThreadPoolExecutor mid-download.
+        raise ValueError(t("val.workers_min"))
     if args.search_limit < 1 or args.search_limit > 100:
         raise ValueError(t("val.search_limit_bounds"))
     if args.watch_interval < 1:
         raise ValueError(t("val.watch_interval_min"))
-    standalone = [args.library, bool(args.library_forget), args.update_library, bool(args.search),
-                  bool(args.file), args.doctor, bool(args.completion), args.config, bool(args.config_set),
-                  bool(args.author_info), args.history]
-    if args.json and not (args.library or args.check_updates or args.search):
+    standalone = [args.library, bool(args.library_forget), args.update_library, args.check_updates,
+                  bool(args.search), bool(args.file), args.doctor, bool(args.completion),
+                  args.config, bool(args.config_set), bool(args.author_info), args.history]
+    if args.json and not (args.library or args.check_updates or args.search
+                          or args.history or args.author_info):
         raise ValueError(t("val.json_requires"))
     if any(standalone) and (args.id or args.user):
         raise ValueError(t("val.standalone_conflict"))
@@ -358,6 +364,8 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.update_library_mode"))
     if args.user is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", args.user.strip()):
         raise ValueError(t("val.username_invalid", user=args.user.strip()))
+    if args.author_info is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", args.author_info.strip()):
+        raise ValueError(t("val.username_invalid", user=args.author_info.strip()))
 
 
 def validate_non_interactive_args(args: argparse.Namespace) -> None:

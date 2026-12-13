@@ -23,7 +23,11 @@ def load_history() -> list:
         data = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
     except Exception:
         return []
-    return data if isinstance(data, list) else []
+    if not isinstance(data, list):
+        return []
+    # Drop entries that are not objects: one corrupt row must not crash
+    # --history (which calls .get on every entry) for the rest.
+    return [entry for entry in data if isinstance(entry, dict)]
 
 
 def record_download(story_id: str, title: str, formats: list, chapters: int) -> None:
@@ -50,7 +54,9 @@ def load_library() -> dict:
         return {}
     if not isinstance(data, dict):
         return {}
-    return data
+    # Keep only object entries: --library/--check-updates call .get on each
+    # value, so a hand-edited string entry would otherwise crash them.
+    return {sid: entry for sid, entry in data.items() if isinstance(entry, dict)}
 
 
 def remember_story(story_id: str, title: str, num_parts: int) -> None:

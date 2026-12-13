@@ -11,8 +11,6 @@ import json
 import pathlib
 import time
 
-import requests
-
 from . import __version__
 
 PYPI_URL = "https://pypi.org/pypi/wattpdl/json"
@@ -59,11 +57,18 @@ def check_for_update(force: bool = False):
     """
     cache = _load_cache()
     now = time.time()
-    if not force and cache.get("checked_at") and now - cache["checked_at"] < CHECK_INTERVAL:
+    checked_at = cache.get("checked_at")
+    fresh = (isinstance(checked_at, (int, float)) and not isinstance(checked_at, bool)
+             and now - checked_at < CHECK_INTERVAL)
+    if not force and fresh:
         latest = cache.get("latest_version")
     else:
         try:
-            resp = requests.get(PYPI_URL, timeout=5)
+            # Go through the shared api session so a --proxy / HTTPS_PROXY
+            # setting applies to the update check too, not just to Wattpad.
+            from .api import _http_session
+
+            resp = _http_session().get(PYPI_URL, timeout=5)
             resp.raise_for_status()
             latest = resp.json().get("info", {}).get("version")
         except Exception:

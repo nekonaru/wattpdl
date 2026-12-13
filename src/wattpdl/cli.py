@@ -271,9 +271,11 @@ def download_chapters(
         all chapters (and all workers) so the delay slows down automatically when the
         server starts returning rate limits. Created fresh if not given.
     include_images: if True, also extract & download inline images (<img>) in
-        every chapter. Note: inline images are NOT saved in the resume
-        progress (only the text), so if the process is resumed, images for chapters that
-        failed midway are downloaded again, not taken from the cache.
+        every chapter. The resume progress stores each chapter's image URLs
+        (not the bytes), so a resumed or watch-cycle chapter reuses its text
+        from the cache and only fetches its images again. Chapters saved by
+        older versions have no stored URLs and simply come back without
+        images, exactly as before.
     retries: optional HTTP retry count per chapter (default: `api.MAX_RETRIES`).
     timeout: optional HTTP timeout in seconds for every request (default: `api.DEFAULT_TIMEOUT`).
 
@@ -284,6 +286,12 @@ def download_chapters(
     """
     if rate_limiter is None:
         rate_limiter = api.AdaptiveRateLimiter()
+    # A bogus worker count (0, negative, or from the interactive prompt) must
+    # never reach ThreadPoolExecutor, which raises ValueError for values < 1.
+    try:
+        max_workers = max(1, int(max_workers or 1))
+    except (TypeError, ValueError):
+        max_workers = 1
 
     results = []
     failed = []
@@ -314,8 +322,22 @@ def download_chapters(
         chapter_title = part.get("title", f"Chapter {idx}")
 
         if store is not None and store.has(part_id):
-            cached = store.get(part_id)
-            return idx, chapter_title, cached["text"], [], True, None
+            cached = store.get(part_id) or {}
+            images = []
+            if include_images:
+                # The text comes from the cache, but its inline images were
+                # never stored as bytes; their URLs were, so fetch them again
+                # (with the same throttling as a fresh download) instead of
+                # silently producing an imageless chapter on resume/watch.
+                for img_url in cached.get("images") or []:
+                    try:
+                        img_bytes = api.download_image(img_url, timeout=timeout)
+                    except Exception:
+                        img_bytes = None
+                    if img_bytes:
+                        images.append(img_bytes)
+                    rate_limiter.wait()
+            return idx, chapter_title, cached.get("text", ""), images, True, None
 
         try:
             raw_html = api.get_chapter_html(
@@ -328,14 +350,17 @@ def download_chapters(
             text = html_to_text(raw_html)
             rate_limiter.wait()
             images = []
+            image_urls = []
             if include_images:
-                for img_url in api.extract_chapter_images(raw_html):
+                image_urls = api.extract_chapter_images(raw_html)
+                for img_url in image_urls:
                     img_bytes = api.download_image(img_url, timeout=timeout)
                     if img_bytes:
                         images.append(img_bytes)
                     rate_limiter.wait()
             if store is not None:
-                store.mark_done(part_id, chapter_title, text)
+                store.mark_done(part_id, chapter_title, text,
+                                image_urls=image_urls if include_images else None)
             return idx, chapter_title, text, images, False, None
         except Exception as e:
             # The chapter failed completely (the retries in get_chapter_html are used up). Still
