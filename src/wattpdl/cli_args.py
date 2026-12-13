@@ -324,6 +324,10 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.pdf_font_size"))
     if args.proxy and not re.match(r"^https?://", args.proxy.strip()):
         raise ValueError(t("val.proxy_invalid"))
+    if not re.fullmatch(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*", (args.lang or "").strip()):
+        # --lang lands verbatim in EPUB dc:language/xml:lang; free-form text
+        # there produces invalid books that strict readers may reject.
+        raise ValueError(t("val.lang_invalid", lang=args.lang))
     if args.watch_max_iterations is not None and args.watch_max_iterations < 1:
         raise ValueError(t("val.watch_iterations"))
     if (args.search_status or args.search_sort or args.search_language or args.search_min_chapters > 0) \

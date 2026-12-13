@@ -53,9 +53,11 @@ def _ask_file_format(config: dict) -> str:
     )
 
 
-def _ask_include_images(file_format: str) -> bool:
-    """Ask whether to embed inline images, like the interactive flow."""
-    if file_format in ("2", "3", "5"):
+def _ask_include_images(file_format) -> bool:
+    """Ask whether to embed inline images, like the interactive flow.
+    Accepts one format code or the full requested list (multi-format)."""
+    codes = [file_format] if isinstance(file_format, str) else list(file_format or [])
+    if any(code in ("2", "3", "5") for code in codes):
         return cli.Confirm.ask(
             f"[value]{t('prompt.include_images')}[/value]",
             default=False,
@@ -70,7 +72,9 @@ def resolve_save_dir(custom_path: str, config: dict, create_dirs: bool = True) -
     if custom_path:
         save_dir = pathlib.Path(custom_path).expanduser().resolve()
     elif isinstance(saved_dir, (str, pathlib.Path)) and saved_dir:
-        save_dir = pathlib.Path(saved_dir)
+        # A config value like ~/Books (set via --config-set) must expand
+        # the home symbol, exactly like an explicit --output-dir does.
+        save_dir = pathlib.Path(saved_dir).expanduser()
     else:
         save_dir = cli.get_default_download_dir()
 
@@ -114,7 +118,9 @@ def resolve_chapters(mode: str, parts: list, chapters_arg: str = None, chapter_a
                 console.print(f"[danger]{t('err.chapter_out_of_range', n=n, total=len(parts))}[/danger]")
                 sys.exit(1)
             part = parts[n - 1]
-            console.print(f"[success]{t('ok.selected')}[/success] Chapter {n}: {part.get('title', '')}")
+            part_title = part.get("title") if isinstance(part, dict) else None
+            shown_title = part_title if isinstance(part_title, str) and part_title.strip() else f"Chapter {n}"
+            console.print(f"[success]{t('ok.selected')}[/success] Chapter {n}: {shown_title}")
             return [(n, part)]
         return [cli.select_single_chapter(parts)]
 
@@ -154,6 +160,26 @@ def _fetch_story_tolerant(story_id: str, timeout: int = None):
         return api.get_story_info(story_id, timeout=timeout), None
     except (api.StoryNotFoundError, api.StoryAccessError, requests.RequestException) as e:
         return None, str(e)
+
+
+def _batch_filename(title, story_id, seen_bases: dict, explicit=None):
+    """File base name for one story inside a batch download.
+
+    Returns None for the normal case (the flow's default title-based name)
+    and records the title's base name in `seen_bases`. When a different
+    story in the same batch has the same title, returns "<title> (<id>)"
+    so the second file does not silently overwrite the first. An explicit
+    --filename always wins."""
+    if explicit:
+        return explicit
+    base = writers.safe_filename(title if isinstance(title, str) else "")
+    owner = seen_bases.get(base)
+    if owner is None:
+        seen_bases[base] = str(story_id)
+        return None
+    if owner == str(story_id):
+        return None
+    return f"{title} ({story_id})"
 
 
 def _output_base_name(title, filename) -> str:

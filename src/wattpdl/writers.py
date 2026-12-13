@@ -365,6 +365,15 @@ def _text_to_epub_html(text: str) -> str:
     return "\n".join(paragraphs)
 
 
+def _clean_epub_language(language) -> str:
+    """Return a valid BCP47-ish language tag, or the default "id".
+
+    The CLI validates --lang up front; this guard keeps programmatic calls
+    from writing free-form text into dc:language / xml:lang."""
+    lang = str(language or "").strip()
+    return lang if re.fullmatch(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*", lang) else "id"
+
+
 def _build_epub_book(title: str, author: str, story_id: str, identifier_suffix: str = None,
                       meta: dict = None, language: str = "id"):
     """
@@ -389,7 +398,7 @@ def _build_epub_book(title: str, author: str, story_id: str, identifier_suffix: 
     book = epub.EpubBook()
     book.set_identifier(identifier)
     book.set_title(title)
-    book.set_language(language or "id")
+    book.set_language(_clean_epub_language(language))
     book.add_author(author)
 
     meta = meta or {}
@@ -446,6 +455,7 @@ def write_combined_epub(path: pathlib.Path, title: str, author: str, story_id: s
     """Write all the given chapters into one .epub file (one book, many chapters)."""
     meta = meta or {}
     images_by_idx = images_by_idx or {}
+    language = _clean_epub_language(language)
     book, epub = _build_epub_book(title, author, story_id, meta=meta, language=language)
     _set_epub_cover(book, epub, cover_bytes)
 
@@ -486,6 +496,7 @@ def write_separate_epub_zip(path: pathlib.Path, title: str, author: str, story_i
     """Write each chapter as a separate .epub file (one chapter per book), packed into one .zip."""
     meta = meta or {}
     images_by_idx = images_by_idx or {}
+    language = _clean_epub_language(language)
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_path = pathlib.Path(tmpdir)
 

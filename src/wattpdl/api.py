@@ -200,6 +200,20 @@ def _raise_specific_http_error(e: requests.HTTPError, context: str = None) -> No
     raise e
 
 
+def _clean_str(value, fallback: str = "") -> str:
+    """Return `value` when it is a non-blank string, else `fallback`.
+
+    API payloads are external input: a null title or a numeric author name
+    must degrade to a readable fallback instead of crashing writers that
+    expect strings (html.escape(None) raises TypeError, for example)."""
+    return value if isinstance(value, str) and value.strip() else fallback
+
+
+def _clean_int(value, fallback=0):
+    """Return `value` when it is a real int (bool excluded), else `fallback`."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else fallback
+
+
 def get_story_info(story_id: str, timeout: int | None = None) -> tuple[str, str, list, dict]:
     """
     Fetch story metadata: title, author, chapter list, and extra metadata.
@@ -221,17 +235,28 @@ def get_story_info(story_id: str, timeout: int | None = None) -> tuple[str, str,
     except requests.HTTPError as e:
         _raise_specific_http_error(e, context=t("api.context_story"))
     data = resp.json()
-    title = data.get("title", f"story_{story_id}")
-    author = data.get("user", {}).get("name", "unknown")
-    parts = data.get("parts", [])
+    if not isinstance(data, dict):
+        data = {}
+    title = _clean_str(data.get("title"), f"story_{story_id}")
+    user = data.get("user") if isinstance(data.get("user"), dict) else {}
+    author = _clean_str(user.get("name"), "unknown")
+    raw_parts = data.get("parts") if isinstance(data.get("parts"), list) else []
+    parts = []
+    for raw_part in raw_parts:
+        if not isinstance(raw_part, dict) or "id" not in raw_part:
+            continue  # a part without an ID can never be downloaded; skip it
+        part = dict(raw_part)
+        part["title"] = _clean_str(part.get("title"), f"Chapter {len(parts) + 1}")
+        parts.append(part)
+    raw_tags = data.get("tags") if isinstance(data.get("tags"), (list, tuple)) else []
     meta = {
-        "cover_url": data.get("cover") or None,
-        "description": (data.get("description") or "").strip(),
-        "tags": [t for t in (data.get("tags") or []) if t],
-        "create_date": data.get("createDate", ""),
-        "modify_date": data.get("modifyDate", ""),
+        "cover_url": _clean_str(data.get("cover")) or None,
+        "description": _clean_str(data.get("description")).strip(),
+        "tags": [t for t in raw_tags if isinstance(t, str) and t],
+        "create_date": _clean_str(data.get("createDate")),
+        "modify_date": _clean_str(data.get("modifyDate")),
         "completed": bool(data.get("completed", False)),
-        "num_parts": data.get("numParts"),
+        "num_parts": _clean_int(data.get("numParts"), None),
     }
     return title, author, parts, meta
 
@@ -258,21 +283,25 @@ def search_stories(query: str, timeout: int | None = None, limit: int = 10) -> l
         fallback_url=SEARCH_FALLBACK_URL,
     )
     data = resp.json()
-    stories = data.get("stories", [])
-    return [
-        {
+    raw_stories = data.get("stories") if isinstance(data, dict) and isinstance(data.get("stories"), list) else []
+    stories = []
+    for s in raw_stories:
+        if not isinstance(s, dict) or s.get("id") is None:
+            continue
+        s_user = s.get("user") if isinstance(s.get("user"), dict) else {}
+        s_lang = s.get("language") if isinstance(s.get("language"), dict) else {}
+        stories.append({
             "id": str(s.get("id")),
-            "title": s.get("title", f"story_{s.get('id')}"),
-            "num_parts": s.get("numParts", 0),
+            "title": _clean_str(s.get("title"), f"story_{s.get('id')}"),
+            "num_parts": _clean_int(s.get("numParts")),
             "completed": bool(s.get("completed", False)),
-            "author": (s.get("user") or {}).get("name", "unknown"),
-            "votes": s.get("voteCount", 0),
-            "language": (s.get("language") or {}).get("name", ""),
-            "create_date": s.get("createDate", ""),
-            "modify_date": s.get("modifyDate", ""),
-        }
-        for s in stories
-    ]
+            "author": _clean_str(s_user.get("name"), "unknown"),
+            "votes": _clean_int(s.get("voteCount")),
+            "language": _clean_str(s_lang.get("name")),
+            "create_date": _clean_str(s.get("createDate")),
+            "modify_date": _clean_str(s.get("modifyDate")),
+        })
+    return stories
 
 
 def get_author_stories(username: str, timeout: int | None = None) -> list:
@@ -291,15 +320,16 @@ def get_author_stories(username: str, timeout: int | None = None) -> list:
     except requests.HTTPError as e:
         _raise_specific_http_error(e, context=t("api.context_author"))
     data = resp.json()
-    stories = data.get("stories", [])
+    raw_stories = data.get("stories") if isinstance(data, dict) and isinstance(data.get("stories"), list) else []
     return [
         {
             "id": str(s.get("id")),
-            "title": s.get("title", f"story_{s.get('id')}"),
-            "num_parts": s.get("numParts", 0),
+            "title": _clean_str(s.get("title"), f"story_{s.get('id')}"),
+            "num_parts": _clean_int(s.get("numParts")),
             "completed": bool(s.get("completed", False)),
         }
-        for s in stories
+        for s in raw_stories
+        if isinstance(s, dict) and s.get("id") is not None
     ]
 
 

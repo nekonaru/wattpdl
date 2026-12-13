@@ -58,7 +58,7 @@
 |-------|------------|
 | **4 mode unduh** | Semua jadi 1 file, semua terpisah dalam `.zip`, pilih beberapa chapter, atau cukup 1 chapter |
 | **Unduh per penulis** | `--user <username>` mengunduh semua/cerita pilihan dari satu penulis sekaligus |
-| **Batch dari file** | `--file PATH` mengunduh semua cerita di file, satu ID atau link per baris (`#` untuk komentar), dalam mode 1 atau 2; ID yang berulang hanya diunduh sekali |
+| **Batch dari file** | `--file PATH` mengunduh semua cerita di file, satu ID atau link per baris (`#` untuk komentar), dalam mode 1 atau 2; ID yang berulang hanya diunduh sekali, dan cerita berbeda berjudul sama mendapat akhiran ID cerita alih-alih saling menimpa |
 | **Cari cerita** | `--search "<query>"` menampilkan cerita yang cocok dengan diberi nomor (judul, penulis, jumlah chapter, status), 10 per halaman; unduh beberapa sekaligus dengan `--select 1-8,10`. `--search-status`, `--search-min-chapters`, `--search-sort`, dan `--search-language` menyaring daftar; `--search --json` mencetaknya sebagai JSON |
 | **Mode non-interaktif** | Bisa dijalankan lewat argumen command line untuk scripting/otomatisasi, tanpa perlu jawab prompt |
 | **Resume otomatis** | Kalau proses terhenti di tengah jalan, jalankan ulang cerita yang sama, chapter yang sudah berhasil tidak diunduh ulang |
@@ -484,7 +484,7 @@ wattpdl --id 398440633 --mode 1 --format docx
 | `--include-images` | Ikut unduh & sisipkan gambar inline di dalam chapter (menambah waktu unduh) |
 | `--workers N` | Jumlah chapter yang diunduh bersamaan (default 1) |
 | `--no-cache` | Jangan pakai cache metadata cerita, selalu ambil data terbaru |
-| `--lang` | Kode bahasa ISO 639-1 untuk metadata EPUB (default `id`) |
+| `--lang` | Kode bahasa untuk metadata EPUB, misalnya `id`, `en`, atau `en-US` (default `id`) |
 | `--ui-lang {id,en}` | Bahasa tampilan CLI (default `en`, diingat setelah dipilih) |
 | `--user` / `--user-select` | Unduh dari daftar cerita seorang penulis, bisa memilih cerita tertentu |
 | `--check-updates` | Laporkan cerita yang sudah diunduh dan punya chapter baru |

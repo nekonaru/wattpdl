@@ -58,7 +58,7 @@
 |---------|-------------|
 | **4 download modes** | Everything in 1 file, everything separate in a `.zip`, pick several chapters, or just 1 chapter |
 | **Download by author** | `--user <username>` downloads all or selected stories from one author at once |
-| **Batch from file** | `--file PATH` downloads every story listed in a file, one ID or link per line (`#` for comments), in mode 1 or 2; repeated IDs are downloaded once |
+| **Batch from file** | `--file PATH` downloads every story listed in a file, one ID or link per line (`#` for comments), in mode 1 or 2; repeated IDs are downloaded once, and different stories with the same title get a story-ID suffix instead of overwriting each other |
 | **Search stories** | `--search "<query>"` lists matching stories by index (title, author, chapter count, status), 10 per page; download several at once with `--select 1-8,10`. `--search-status`, `--search-min-chapters`, `--search-sort`, and `--search-language` filter the list; `--search --json` prints it as JSON |
 | **Non-interactive mode** | Run with command line arguments for scripting/automation, no prompts to answer |
 | **Automatic resume** | If the process stops midway, run the same story again: chapters that already succeeded are not downloaded again |
@@ -482,7 +482,7 @@ wattpdl --id 398440633 --mode 1 --format docx
 | `--include-images` | Also download & embed inline images inside chapters (adds download time) |
 | `--workers N` | Number of chapters downloaded at the same time (default 1) |
 | `--no-cache` | Do not use the story metadata cache, always fetch fresh data |
-| `--lang` | ISO 639-1 language code for EPUB metadata (default `id`) |
+| `--lang` | Language code for EPUB metadata, for example `id`, `en`, or `en-US` (default `id`) |
 | `--ui-lang {id,en}` | CLI display language (default `en`, remembered once chosen) |
 | `--user` / `--user-select` | Download from an author's story list, optionally selecting which stories |
 | `--check-updates` | Report which downloaded stories have new chapters |

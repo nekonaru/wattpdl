@@ -12,6 +12,7 @@ from .. import config as config_mod
 from ..cli import console, step_rule
 from ..i18n import t
 from .common import (
+    _batch_filename,
     _search_table,
     fetch_cover,
     from_app,
@@ -74,6 +75,7 @@ def run_user_mode(args) -> None:
     save_dir = from_app("resolve_save_dir")(args.output_dir, config, create_dirs=not args.dry_run)
 
     succeeded, failed = 0, 0
+    seen_bases = {}
     for n, story_index in enumerate(chosen_indices, start=1):
         story_summary = stories[story_index - 1]
         console.print(f"[primary]{t('info.story_progress', n=n, total=len(chosen_indices), title=story_summary['title'])}[/primary]")
@@ -84,6 +86,7 @@ def run_user_mode(args) -> None:
             console.print(f"[warning]{t('file.story_failed', id=story_summary['id'], error=error)}[/warning]")
             continue
         title, author, parts, meta = info
+        filename = _batch_filename(title, story_summary["id"], seen_bases, explicit=args.filename)
 
         cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
 
@@ -92,7 +95,7 @@ def run_user_mode(args) -> None:
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
-            filename=args.filename, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
+            filename=filename, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
         )
         # A partial download (some chapters failed) must not count as success.
         if completed is False:
@@ -160,6 +163,7 @@ def run_update_library(args) -> None:
         return
 
     updated = 0
+    seen_bases = {}
     for i, (story_id, title, author, parts, meta, old_count, new_count) in enumerate(to_update, start=1):
         console.print(
             f"[primary]{t('update.story_progress', n=i, total=len(to_update), title=title, old=old_count, new=new_count)}[/primary]"
@@ -168,7 +172,8 @@ def run_update_library(args) -> None:
         cover_bytes = fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
         completed = from_app("run_download")(
             story_id, title, author, parts, mode, file_format, save_dir,
-            meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
+            meta=meta, cover_bytes=cover_bytes, filename=_batch_filename(title, story_id, seen_bases),
+            skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout,
             keep_progress_on_success=True, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
@@ -301,6 +306,7 @@ def run_search(args) -> None:
     save_dir = from_app("resolve_save_dir")(args.output_dir, config, create_dirs=not args.dry_run)
 
     succeeded, failed = 0, 0
+    seen_bases = {}
     for i, index in enumerate(chosen_indices, start=1):
         story_summary = stories[index - 1]
         console.print(f"[primary]{t('info.story_progress', n=i, total=len(chosen_indices), title=story_summary['title'])}[/primary]")
@@ -316,7 +322,8 @@ def run_search(args) -> None:
         cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
         completed = from_app("run_download")(
             story_summary["id"], title, author, parts, mode, file_format, save_dir,
-            meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
+            meta=meta, cover_bytes=cover_bytes, filename=_batch_filename(title, story_summary["id"], seen_bases),
+            skip_existing=args.skip_existing,
             workers=args.workers, include_images=include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
             formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
@@ -372,6 +379,7 @@ def run_file_mode(args) -> None:
     save_dir = from_app("resolve_save_dir")(args.output_dir, config, create_dirs=not args.dry_run)
 
     succeeded, failed = 0, 0
+    seen_bases = {}
     for i, story_id in enumerate(story_ids, start=1):
         console.print(f"[primary]{t('info.story_progress', n=i, total=len(story_ids), title=story_id)}[/primary]")
         cli.reset_steps()  # reset the step numbering for every new story
@@ -384,7 +392,8 @@ def run_file_mode(args) -> None:
         cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
         completed = from_app("run_download")(
             story_id, title, author, parts, mode, file_format, save_dir,
-            meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
+            meta=meta, cover_bytes=cover_bytes, filename=_batch_filename(title, story_id, seen_bases),
+            skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
             formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
