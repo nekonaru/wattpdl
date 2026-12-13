@@ -39,11 +39,16 @@ def html_to_text(raw_html: str) -> str:
     """Convert Wattpad HTML to clean plain text."""
     # Drop script/style blocks with their content first: stripping only the
     # tags would leave JavaScript/CSS text inside the downloaded chapter.
-    text = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", "", raw_html, flags=re.IGNORECASE | re.DOTALL)
-    text = re.sub(r"</p>",       "\n\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", "", raw_html or "", flags=re.IGNORECASE | re.DOTALL)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    # Block-level elements become paragraph breaks; list items become "- " lines.
+    # Without this, text in <div>/<li>/<h2> blocks was glued together with no
+    # separator at all (for example "HelloWorld").
+    text = re.sub(r"</(p|div|h[1-6]|blockquote|tr)\b[^>]*>", "\n\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"<li\b[^>]*>", "\n- ", text, flags=re.IGNORECASE)
     text = re.sub(r"<br\s*/?>",  "\n",   text, flags=re.IGNORECASE)
     text = re.sub(r"<[^>]+>",   "",     text)
-    text = html.unescape(text)
+    text = html.unescape(text).replace("\xa0", " ")
     text = re.sub(r"\n{3,}",    "\n\n", text)
     return text.strip()
 

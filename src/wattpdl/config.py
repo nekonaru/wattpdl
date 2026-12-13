@@ -33,6 +33,13 @@ def load_config() -> dict:
     merged["version"] = 2  # migrate old files (no version or version 1) automatically
     if merged.get("file_format") not in ("1", "2", "3", "4", "5"):
         merged["file_format"] = DEFAULT_CONFIG["file_format"]
+    # A hand-edited (or damaged) config must degrade to defaults, not crash:
+    # a non-string save_dir used to raise TypeError in pathlib.Path(...), and
+    # an unknown ui_lang would silently select no language at all.
+    if not isinstance(merged.get("save_dir"), str):
+        merged["save_dir"] = None
+    if merged.get("ui_lang") not in ("id", "en", None):
+        merged["ui_lang"] = None
     return merged
 
 

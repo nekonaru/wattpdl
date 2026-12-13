@@ -85,7 +85,7 @@ def run_user_mode(args) -> None:
             continue
         title, author, parts, meta = info
 
-        cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, file_format, timeout=args.timeout)
+        cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
 
         from_app("run_download")(
             story_summary["id"], title, author, parts, mode, file_format, save_dir,
@@ -160,7 +160,7 @@ def run_update_library(args) -> None:
             f"[primary]{t('update.story_progress', n=i, total=len(to_update), title=title, old=old_count, new=new_count)}[/primary]"
         )
         cli.reset_steps()  # reset the step numbering for every new story
-        cover_bytes = fetch_cover(meta, args.no_cover, file_format, timeout=args.timeout)
+        cover_bytes = fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
         from_app("run_download")(
             story_id, title, author, parts, mode, file_format, save_dir,
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
@@ -297,7 +297,7 @@ def run_search(args) -> None:
         title, author, parts, meta = from_app("fetch_story_or_exit")(
             story_summary["id"], use_cache=not args.no_cache, timeout=args.timeout
         )
-        cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, file_format, timeout=args.timeout)
+        cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
         from_app("run_download")(
             story_summary["id"], title, author, parts, mode, file_format, save_dir,
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
@@ -354,7 +354,7 @@ def run_file_mode(args) -> None:
             console.print(f"[warning]{t('file.story_failed', id=story_id, error=error)}[/warning]")
             continue
         title, author, parts, meta = info
-        cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, file_format, timeout=args.timeout)
+        cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
         from_app("run_download")(
             story_id, title, author, parts, mode, file_format, save_dir,
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,

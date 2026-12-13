@@ -25,10 +25,29 @@ def _journal_path(story_id: str) -> pathlib.Path:
     return PROGRESS_DIR / f"{story_id}.jsonl"
 
 
+def _valid_entry(entry) -> dict | None:
+    """Return a normalized progress entry, or None when it cannot be used.
+
+    An entry is only usable when it is a dict whose "text" is a string;
+    anything else (a hand-edited file, a half-written line, a legacy file
+    with a different shape) is ignored instead of crashing the download
+    that tries to reuse it. The optional "images" list (image URLs, kept so
+    a resumed chapter can fetch its inline images again) is kept only when
+    it is a list of strings."""
+    if not isinstance(entry, dict) or not isinstance(entry.get("text"), str):
+        return None
+    title = entry.get("title")
+    cleaned = {"title": title if isinstance(title, str) else "", "text": entry["text"]}
+    images = entry.get("images")
+    if isinstance(images, list) and all(isinstance(u, str) for u in images):
+        cleaned["images"] = list(images)
+    return cleaned
+
+
 def load_progress(story_id: str) -> dict:
     """
     Return the chapters already saved for this story:
-    {part_id (str): {"title": ..., "text": ...}}
+    {part_id (str): {"title": ..., "text": ..., "images": [...] (optional)}}
     Empty if there has never been any progress or the files are corrupt.
     Reads the legacy .json object first, then the journal (newer entries win).
     """
@@ -40,7 +59,10 @@ def load_progress(story_id: str) -> dict:
         except Exception:
             legacy = None
         if isinstance(legacy, dict):
-            data.update(legacy)
+            for part_id, entry in legacy.items():
+                cleaned = _valid_entry(entry)
+                if cleaned is not None:
+                    data[str(part_id)] = cleaned
 
     journal = _journal_path(story_id)
     if journal.exists():
@@ -58,28 +80,36 @@ def load_progress(story_id: str) -> dict:
             except Exception:
                 # A partially written line (crash mid-write) or garbage is skipped.
                 continue
-            data[str(part_id)] = entry
+            cleaned = _valid_entry(entry)
+            if cleaned is not None:
+                data[str(part_id)] = cleaned
     return data
 
 
-def _append_journal(story_id: str, part_id, title: str, text: str) -> None:
+def _append_journal(story_id: str, part_id, title: str, text: str, image_urls=None) -> None:
     """Append one chapter to the journal in a single write (O(1)).
-    Best-effort: a full disk or a read-only folder must not make a
-    successfully downloaded chapter count as failed."""
+    `image_urls` (optional) stores the chapter's inline image URLs (not the
+    bytes), so a later resume or watch cycle can fetch the images again
+    instead of silently dropping them. Best-effort: a full disk or a
+    read-only folder must not make a successfully downloaded chapter count
+    as failed."""
     try:
         PROGRESS_DIR.mkdir(parents=True, exist_ok=True)
-        line = json.dumps({"id": str(part_id), "title": title, "text": text}, ensure_ascii=False) + "\n"
+        entry = {"id": str(part_id), "title": title, "text": text}
+        if image_urls:
+            entry["images"] = [str(u) for u in image_urls]
+        line = json.dumps(entry, ensure_ascii=False) + "\n"
         with open(_journal_path(story_id), "a", encoding="utf-8") as f:
             f.write(line)
     except OSError:
         pass
 
 
-def save_chapter_progress(story_id: str, part_id, title: str, text: str) -> None:
+def save_chapter_progress(story_id: str, part_id, title: str, text: str, image_urls=None) -> None:
     """Save one chapter that was just downloaded successfully.
     Standalone function for compatibility & simple use; for many chapters in a
     row use `ProgressStore` below, which also keeps the state in memory."""
-    _append_journal(story_id, part_id, title, text)
+    _append_journal(story_id, part_id, title, text, image_urls=image_urls)
 
 
 def clear_progress(story_id: str) -> None:
@@ -114,10 +144,13 @@ class ProgressStore:
     def get(self, part_id):
         return self._data.get(str(part_id))
 
-    def mark_done(self, part_id, title: str, text: str) -> None:
+    def mark_done(self, part_id, title: str, text: str, image_urls=None) -> None:
         with self._lock:
-            self._data[str(part_id)] = {"title": title, "text": text}
-            _append_journal(self.story_id, part_id, title, text)
+            entry = {"title": title, "text": text}
+            if image_urls:
+                entry["images"] = [str(u) for u in image_urls]
+            self._data[str(part_id)] = entry
+            _append_journal(self.story_id, part_id, title, text, image_urls=image_urls)
 
     def clear(self) -> None:
         with self._lock:

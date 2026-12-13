@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.3.0
+
+Deep hardening pass over the existing features: no new commands, fewer silent failures and crashes.
+
+### Bug fixes
+
+- **The cover is fetched for multi-format downloads.** With `--format txt,epub` the cover used to be skipped because only the first format was checked, so the `.epub` landed without a cover. The cover is now fetched whenever any requested format embeds one (`.docx`, `.epub`, `.pdf`).
+- **Block HTML no longer glues words together.** Text inside `<div>`, `<li>`, headings and similar block elements used to be concatenated with no separator (`HelloWorld`), and a `</script >` closing tag with a space leaked its content. Block elements now become paragraph breaks, list items become `- ` lines, and non-breaking spaces become plain spaces.
+- **Corrupt local files degrade instead of crashing.** A resume journal entry without text, a string timestamp in the metadata or update cache, a non-string `save_dir` in the config, and non-object library/history entries are now ignored or replaced with defaults instead of raising `TypeError`/`AttributeError` mid-download.
+- **Argument validation applies to every command.** `--doctor`, `--config-set`, `--history` and the other standalone commands used to skip validation, so an invalid `--config-set` item crashed with a traceback and conflicting flags such as `--doctor --id 1` were silently ignored. Validation now runs first for all of them, `--workers 0` is rejected up front in batch flows too, and `--json` is accepted for `--history` and `--author-info` as documented.
+
+### Improvements
+
+- **Resumed chapters keep their inline images.** The resume journal now stores each chapter's image URLs (not the bytes), so a resumed or `--watch` cycle reuses the cached text and re-fetches only the images instead of silently producing an imageless chapter.
+- **`--proxy` applies everywhere.** The proxy now also covers the PyPI update check, and calling `set_proxy()` after a session exists updates that session instead of leaving the old proxy in place.
+
 ## v2.2.0
 
 Output fidelity fixes for the existing formats.

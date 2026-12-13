@@ -66,10 +66,11 @@ def _ask_include_images(file_format: str) -> bool:
 def resolve_save_dir(custom_path: str, config: dict, create_dirs: bool = True) -> pathlib.Path:
     """Resolve the save folder: custom path/argument wins, then the saved config, then the default Downloads folder.
     With create_dirs=False (used by --dry-run), no folder is created on disk."""
+    saved_dir = config.get("save_dir")
     if custom_path:
         save_dir = pathlib.Path(custom_path).expanduser().resolve()
-    elif config.get("save_dir"):
-        save_dir = pathlib.Path(config["save_dir"])
+    elif isinstance(saved_dir, (str, pathlib.Path)) and saved_dir:
+        save_dir = pathlib.Path(saved_dir)
     else:
         save_dir = cli.get_default_download_dir()
 
@@ -237,10 +238,14 @@ def warn_if_parts_missing(parts: list, meta: dict) -> None:
         console.print(f"[warning]{t('warn.parts_mismatch', reported=reported, accessible=len(parts))}[/warning]")
 
 
-def fetch_cover(meta: dict, no_cover: bool, file_format: str, timeout: int = None):
+def fetch_cover(meta: dict, no_cover: bool, file_format, timeout: int = None):
     """Download the story cover (only for formats that embed it), with a spinner so
-    the program never looks frozen while waiting for the network."""
-    if no_cover or file_format not in ("2", "3", "5") or not meta.get("cover_url"):
+    the program never looks frozen while waiting for the network.
+    `file_format` may be one format code or the full list of requested codes:
+    with `--format txt,epub` the cover must be fetched for the epub even
+    though the first code is txt."""
+    codes = [file_format] if isinstance(file_format, str) else list(file_format or [])
+    if no_cover or not any(code in ("2", "3", "5") for code in codes) or not meta.get("cover_url"):
         return None
     with console.status(f"[accent]{t('status.downloading_cover')}[/accent]", spinner="dots"):
         return api.download_cover_image(meta["cover_url"], timeout=timeout)
