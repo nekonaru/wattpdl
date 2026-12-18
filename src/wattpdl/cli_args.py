@@ -6,6 +6,7 @@ automation/scripting.
 import argparse
 import pathlib
 import re
+from urllib.parse import urlparse
 
 from . import __version__, i18n
 from . import config as config_mod
@@ -322,8 +323,12 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.search_min_chapters"))
     if not 6 <= args.pdf_font_size <= 24:
         raise ValueError(t("val.pdf_font_size"))
-    if args.proxy and not re.match(r"^https?://", args.proxy.strip()):
-        raise ValueError(t("val.proxy_invalid"))
+    if args.proxy:
+        parsed_proxy = urlparse(args.proxy.strip())
+        # The scheme alone is not enough: "http://" passes a regex check but
+        # fails deep inside requests with InvalidProxyURL at request time.
+        if parsed_proxy.scheme not in ("http", "https") or not parsed_proxy.hostname:
+            raise ValueError(t("val.proxy_invalid"))
     if not re.fullmatch(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*", (args.lang or "").strip()):
         # --lang lands verbatim in EPUB dc:language/xml:lang; free-form text
         # there produces invalid books that strict readers may reject.
