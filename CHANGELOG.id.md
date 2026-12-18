@@ -2,6 +2,15 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.9.0
+
+Exit yang bersih dan decoding teks yang andal.
+
+### Perbaikan Bug
+
+- **Output yang dipipe ke program yang berhenti lebih awal keluar dengan bersih.** `wattpdl --history --json | head` (atau pager yang ditutup awal) dulu berakhir dengan traceback "Exception ignored while flushing sys.stdout" dan exit code 120. CLI sekarang flush dengan tenang dan mengarahkan stdout ke null device saat reader sudah pergi, jadi proses keluar bersih di semua jalur.
+- **Teks chapter tanpa charset di header didekode sebagai UTF-8.** requests fallback ke ISO-8859-1 untuk response `text/*` tanpa charset, yang merusak aksen dan emoji. Wattpad menyajikan UTF-8, dan charset eksplisit di header tetap dihormati.
+
 ## v2.8.0
 
 Kebersihan input dan konsistensi state cache.

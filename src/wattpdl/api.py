@@ -451,6 +451,12 @@ def get_chapter_html(
         try:
             resp = session.get(url, timeout=timeout or DEFAULT_TIMEOUT)
             resp.raise_for_status()
+            content_type = (getattr(resp, "headers", None) or {}).get("content-type", "")
+            if "charset=" not in content_type.lower():
+                # Without a charset in the header requests falls back to
+                # ISO-8859-1 for text/*, which mangles UTF-8 chapter text
+                # (accents, emoji). Wattpad serves UTF-8.
+                resp.encoding = "utf-8"
             if rate_limiter:
                 rate_limiter.report_success()
             return resp.text
