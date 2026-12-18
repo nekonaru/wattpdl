@@ -2,6 +2,7 @@
 
 Public facade: imports all CLI flows from `flows/` and dispatches from `main()`.
 """
+import os
 import pathlib  # noqa: F401  (public facade for tests and extensions)
 import sys
 import time  # noqa: F401
@@ -50,8 +51,33 @@ __all__ = [
 ]
 
 
+def _flush_stdout_quietly() -> None:
+    """Exit cleanly when the reader of our output went away.
+
+    Piping into `head` or a pager that quits early closes the pipe. The
+    write then fails (BrokenPipeError on POSIX, OSError EINVAL on Windows)
+    and the interpreter's shutdown flush prints an "Exception ignored"
+    traceback and exits with code 120. Flushing here and pointing stdout at
+    the null device on failure keeps the exit quiet and clean."""
+    try:
+        sys.stdout.flush()
+    except (BrokenPipeError, OSError):
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except OSError:
+            pass
+
+
 def main():
     cli.setup_console_encoding()
+    try:
+        _run_main()
+    finally:
+        _flush_stdout_quietly()
+
+
+def _run_main():
     args = cli_args.parse_args()  # parse_args also sets the display language (i18n)
     cli.set_verbosity(quiet=args.quiet, verbose=args.verbose)
     REPORT_ENTRIES.clear()
