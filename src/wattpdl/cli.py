@@ -4,22 +4,8 @@ with the user (choose mode, choose chapters, etc.). No direct network logic
 here; all data fetching goes through the `api` module.
 """
 import os
-import sys
-
-# Windows legacy consoles default stdout/stderr to cp1252, which cannot encode
-# the box-drawing characters used by the banner, step rules and progress bar
-# and used to crash with UnicodeEncodeError. Switch to UTF-8 with lossy
-# fallback once at startup; on modern terminals (and non-Windows) this is a
-# no-op. Never let this crash the app if the streams refuse it.
-try:
-    if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    if sys.stderr is not None and hasattr(sys.stderr, "reconfigure"):
-        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-except Exception:
-    pass
-
 import pathlib
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -44,6 +30,27 @@ from . import api
 from . import progress as progress_mod
 from .i18n import t
 from .writers import html_to_text
+
+
+def setup_console_encoding() -> None:
+    """Switch legacy Windows console streams to UTF-8.
+
+    Windows legacy consoles default stdout/stderr to cp1252, which cannot
+    encode the box-drawing characters used by the banner, step rules and
+    progress bar, and used to crash with UnicodeEncodeError. UTF-8 with a
+    lossy fallback is safe; on modern terminals (and non-Windows) this is a
+    no-op. Never let this crash the app if the streams refuse it.
+
+    Called from main() only: importing wattpdl as a library must not
+    reconfigure the host application's streams.
+    """
+    try:
+        if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        if sys.stderr is not None and hasattr(sys.stderr, "reconfigure"):
+            sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 
 def flush_input() -> None:

@@ -7,7 +7,6 @@ from rich.panel import Panel
 from rich.table import Table
 
 from .. import api, cli, library
-from .. import config as config_mod
 from .. import progress as progress_mod
 from ..cli import console, step_rule
 from ..i18n import t
@@ -17,6 +16,7 @@ from .common import (
     _output_path,
     _write_output,
     resolve_chapters,
+    save_preferences,
     should_skip_existing,
 )
 
@@ -27,7 +27,7 @@ def run_download(story_id, title, author, parts, mode, file_format, save_dir,
                   language="id", retries=None, timeout=None, dry_run=False,
                   keep_progress_on_success=False, filename=None, formats=None,
                   no_library=False, pdf_pagesize=None, pdf_font_size=None,
-                  save_preferences=True):
+                  persist_preferences=True):
     """Shared download flow for both interactive and non-interactive modes.
 
     Return True when every selected chapter succeeded (or there was nothing
@@ -181,6 +181,6 @@ def run_download(story_id, title, author, parts, mode, file_format, save_dir,
         console.print()
 
     # Save preferences once per run; batch flows do it at the end themselves.
-    if save_preferences:
-        config_mod.save_config(save_dir=str(save_dir), file_format=file_format)
+    if persist_preferences:
+        save_preferences(save_dir=str(save_dir), file_format=file_format)
     return not failed_chapters
