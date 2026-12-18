@@ -35,6 +35,17 @@ def _atomic_output(path):
         raise
 
 
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def _clean_xml_text(value) -> str:
+    """Remove control characters that XML-based formats (DOCX, EPUB) cannot
+    represent. A single one of them made lxml abort the whole file write
+    ("All strings must be XML compatible"), losing the entire download.
+    Newlines and tabs are kept on purpose."""
+    return _CONTROL_CHARS_RE.sub("", value if isinstance(value, str) else "")
+
+
 def html_to_text(raw_html: str) -> str:
     """Convert Wattpad HTML to clean plain text."""
     # Drop script/style blocks with their content first: stripping only the
@@ -49,6 +60,9 @@ def html_to_text(raw_html: str) -> str:
     text = re.sub(r"<br\s*/?>",  "\n",   text, flags=re.IGNORECASE)
     text = re.sub(r"<[^>]+>",   "",     text)
     text = html.unescape(text).replace("\xa0", " ")
+    # Entities like &#11; decode into control characters that would later
+    # break the DOCX/EPUB writers; drop them once, here, for every format.
+    text = _clean_xml_text(text)
     text = re.sub(r"\n{3,}",    "\n\n", text)
     return text.strip()
 
@@ -211,9 +225,19 @@ def write_separate_zip(path: pathlib.Path, title: str, author: str, story_id: st
             zf.writestr(fname, f"{chapter_title}\n\n{text}\n")
 
 
+def _clean_meta(meta) -> dict:
+    """Copy of `meta` whose string fields are safe for XML-based formats."""
+    meta = dict(meta or {})
+    if "description" in meta:
+        meta["description"] = _clean_xml_text(meta.get("description"))
+    if isinstance(meta.get("tags"), (list, tuple)):
+        meta["tags"] = [_clean_xml_text(tag) for tag in meta["tags"] if _clean_xml_text(tag)]
+    return meta
+
+
 def _write_paragraphs(doc, text: str) -> None:
     """Write chapter text into a Word document, keeping the spacing between paragraphs."""
-    for para in text.split("\n\n"):
+    for para in _clean_xml_text(text).split("\n\n"):
         para = para.strip()
         if not para:
             continue
@@ -292,7 +316,8 @@ def write_combined_docx(path: pathlib.Path, title: str, author: str, story_id: s
     """
     from docx import Document
 
-    meta = meta or {}
+    title, author = _clean_xml_text(title), _clean_xml_text(author)
+    meta = _clean_meta(meta)
     images_by_idx = images_by_idx or {}
     doc = Document()
     if cover_bytes:
@@ -307,7 +332,7 @@ def write_combined_docx(path: pathlib.Path, title: str, author: str, story_id: s
 
     for idx, chapter_title, text in results:
         doc.add_page_break()
-        doc.add_heading(chapter_title, level=1)
+        doc.add_heading(_clean_xml_text(chapter_title), level=1)
         _write_paragraphs(doc, text)
         _insert_docx_images(doc, images_by_idx.get(idx))
 
@@ -320,7 +345,8 @@ def write_separate_docx_zip(path: pathlib.Path, title: str, author: str, story_i
     """Write each chapter as a separate .docx file, packed into one .zip."""
     from docx import Document
 
-    meta = meta or {}
+    title, author = _clean_xml_text(title), _clean_xml_text(author)
+    meta = _clean_meta(meta)
     images_by_idx = images_by_idx or {}
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_path = pathlib.Path(tmpdir)
@@ -340,6 +366,7 @@ def write_separate_docx_zip(path: pathlib.Path, title: str, author: str, story_i
 
         chapter_files = [info_file]
         for idx, chapter_title, text in results:
+            chapter_title = _clean_xml_text(chapter_title)
             d = Document()
             d.add_heading(chapter_title, level=1)
             _write_paragraphs(d, text)
@@ -356,7 +383,7 @@ def write_separate_docx_zip(path: pathlib.Path, title: str, author: str, story_i
 def _text_to_epub_html(text: str) -> str:
     """Turn chapter text (paragraphs separated by \\n\\n, lines separated by \\n) into HTML that is safe for EPUB."""
     paragraphs = []
-    for para in text.split("\n\n"):
+    for para in _clean_xml_text(text).split("\n\n"):
         para = para.strip()
         if not para:
             continue
@@ -394,6 +421,7 @@ def _build_epub_book(title: str, author: str, story_id: str, identifier_suffix: 
     """
     from ebooklib import epub
 
+    title, author = _clean_xml_text(title), _clean_xml_text(author)
     identifier = f"wattpdl-{story_id}" if identifier_suffix is None else f"wattpdl-{story_id}-{identifier_suffix}"
     book = epub.EpubBook()
     book.set_identifier(identifier)
@@ -401,7 +429,7 @@ def _build_epub_book(title: str, author: str, story_id: str, identifier_suffix: 
     book.set_language(_clean_epub_language(language))
     book.add_author(author)
 
-    meta = meta or {}
+    meta = _clean_meta(meta)
     book.add_metadata("DC", "source", f"https://www.wattpad.com/story/{story_id}")
     if meta.get("description"):
         book.add_metadata("DC", "description", meta["description"])
@@ -453,7 +481,8 @@ def write_combined_epub(path: pathlib.Path, title: str, author: str, story_id: s
                          meta: dict = None, cover_bytes: bytes = None, images_by_idx: dict = None,
                          language: str = "id") -> None:
     """Write all the given chapters into one .epub file (one book, many chapters)."""
-    meta = meta or {}
+    meta = _clean_meta(meta)
+    title, author = _clean_xml_text(title), _clean_xml_text(author)
     images_by_idx = images_by_idx or {}
     language = _clean_epub_language(language)
     book, epub = _build_epub_book(title, author, story_id, meta=meta, language=language)
@@ -475,6 +504,7 @@ def write_combined_epub(path: pathlib.Path, title: str, author: str, story_id: s
 
     epub_chapters = [intro]
     for idx, chapter_title, text in results:
+        chapter_title = _clean_xml_text(chapter_title)
         c = epub.EpubHtml(title=chapter_title, file_name=f"chap_{idx:03d}.xhtml", lang=language)
         img_html = _add_epub_inline_images(book, epub, idx, images_by_idx.get(idx))
         c.content = f"<h1>{html.escape(chapter_title)}</h1>{_text_to_epub_html(text)}{img_html}"
@@ -494,7 +524,8 @@ def write_separate_epub_zip(path: pathlib.Path, title: str, author: str, story_i
                              meta: dict = None, cover_bytes: bytes = None, images_by_idx: dict = None,
                              language: str = "id") -> None:
     """Write each chapter as a separate .epub file (one chapter per book), packed into one .zip."""
-    meta = meta or {}
+    meta = _clean_meta(meta)
+    title, author = _clean_xml_text(title), _clean_xml_text(author)
     images_by_idx = images_by_idx or {}
     language = _clean_epub_language(language)
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -526,6 +557,7 @@ def write_separate_epub_zip(path: pathlib.Path, title: str, author: str, story_i
 
         chapter_files = [info_file]
         for idx, chapter_title, text in results:
+            chapter_title = _clean_xml_text(chapter_title)
             chap_book, _ = _build_epub_book(
                 f"{title} - {chapter_title}", author, story_id, identifier_suffix=f"ch{idx}",
                 meta=meta, language=language

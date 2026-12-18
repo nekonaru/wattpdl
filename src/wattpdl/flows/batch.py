@@ -349,7 +349,10 @@ def run_file_mode(args) -> None:
     step_rule(t("step.file_batch"))
     path = pathlib.Path(args.file)
     try:
-        content = path.read_text(encoding="utf-8")
+        # utf-8-sig: a file saved by Windows Notepad starts with a BOM, which
+        # would otherwise become part of the first line and make a numeric ID
+        # like "9794224" fail to parse.
+        content = path.read_text(encoding="utf-8-sig")
     except OSError as e:
         console.print(f"[danger]{t('err.file_not_found', path=path)}[/danger] {e}")
         sys.exit(1)

@@ -2,6 +2,17 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.8.0
+
+Kebersihan input dan konsistensi state cache.
+
+### Perbaikan bug
+
+- **Karakter kontrol tidak lagi membatalkan unduhan DOCX dan EPUB.** Teks atau judul chapter yang mengandung karakter kontrol (misalnya dari entity `&#11;`) membuat penulisan file gagal total dengan `ValueError` dari lxml, sehingga seluruh unduhan hilang. Teks chapter dibersihkan di `html_to_text` (untuk semua format), dan writer DOCX/EPUB juga membersihkan judul serta metadata; tab dan newline dipertahankan.
+- **File daftar `--file` yang disimpan dengan BOM terbaca benar.** Notepad Windows menulis BOM UTF-8, yang dulu menempel di baris pertama dan membuat ID numerik seperti `9794224` gagal di-parse. Daftar sekarang dibaca sebagai `utf-8-sig`.
+- **Cerita dari cache mendapat cek "tanpa chapter" yang sama dengan hasil fresh.** Cache metadata melewati cek itu, jadi cerita tanpa chapter yang bisa diakses bisa error di run fresh tetapi menulis file output kosong di run cache. Kedua jalur sekarang berhenti dengan pesan yang sama, sementara `--info` tetap menampilkan metadata cerita seperti itu.
+- **`--proxy` wajib menyertakan host.** `--proxy http://` lolos cek lama yang hanya memeriksa skema dan gagal belakangan di dalam requests dengan `InvalidProxyURL`; sekarang ditolak di awal dengan pesan validasi biasa.
+
 ## v2.7.0
 
 Perilaku yang aman untuk library dan jalur kegagalan yang lebih tenang.

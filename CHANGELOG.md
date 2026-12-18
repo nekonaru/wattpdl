@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.8.0
+
+Input hygiene and cached-state consistency.
+
+### Bug fixes
+
+- **Control characters no longer abort DOCX and EPUB downloads.** A chapter text or title containing a control character (for example from an `&#11;` entity) made the whole file write fail with a `ValueError` from lxml, losing the entire download. Chapter text is cleaned in `html_to_text` (for every format), and the DOCX/EPUB writers clean titles and metadata as well; tabs and newlines are kept.
+- **A `--file` list saved with a BOM is read correctly.** Windows Notepad writes a UTF-8 BOM, which used to stick to the first line and made a numeric ID like `9794224` fail to parse. The list is now read as `utf-8-sig`.
+- **Cached stories get the same "no chapters" check as fresh ones.** The metadata cache bypassed it, so a story with zero accessible chapters could exit with an error on a fresh run but write an empty output file on a cached one. Both paths now exit with the same message, while `--info` still shows metadata for such a story.
+- **`--proxy` must include a host.** `--proxy http://` passed the old scheme-only check and failed later inside requests with `InvalidProxyURL`; it is now rejected up front with the normal validation message.
+
 ## v2.7.0
 
 Library-safe behavior and quieter failure paths.

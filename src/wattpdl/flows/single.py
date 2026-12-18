@@ -179,7 +179,11 @@ def run_info(args) -> None:
     except ValueError as e:
         console.print(f"[danger]❌  {e}[/danger]")
         sys.exit(1)
-    title, author, parts, meta = from_app("fetch_story_or_exit")(story_id, use_cache=not args.no_cache, timeout=args.timeout)
+    # --info shows metadata even when the story has no accessible chapters,
+    # so a not-yet-published story still prints its title/author/description.
+    title, author, parts, meta = from_app("fetch_story_or_exit")(
+        story_id, use_cache=not args.no_cache, timeout=args.timeout, require_parts=False
+    )
     step_rule(t("step.story_info"))
     table = Table(show_header=False, box=box.SIMPLE, padding=(0, 1), expand=False)
     table.add_column(style="muted")

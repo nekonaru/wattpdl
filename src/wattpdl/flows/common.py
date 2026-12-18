@@ -288,11 +288,25 @@ def fetch_cover(meta: dict, no_cover: bool, file_format, timeout: int = None):
         return api.download_cover_image(meta["cover_url"], timeout=timeout)
 
 
-def fetch_story_or_exit(story_id: str, use_cache: bool = True, timeout: int = None):
+def fetch_story_or_exit(story_id: str, use_cache: bool = True, timeout: int = None,
+                        require_parts: bool = True):
+    """Fetch a story or exit with a clear message (never a traceback).
+
+    require_parts: a story with zero accessible chapters is an error for
+    downloading (nothing to write), but --info should still show its
+    metadata, so run_info passes False. The check applies to cached and
+    fresh results alike (the cache used to bypass it)."""
+
+    def _ensure_parts(chapter_list):
+        if require_parts and not chapter_list:
+            console.print(f"[danger]{t('err.no_chapters')}[/danger]")
+            sys.exit(1)
+
     if use_cache:
         cached = metacache.get_cached_story(story_id)
         if cached:
             warn_if_parts_missing(cached[2], cached[3])
+            _ensure_parts(cached[2])
             return cached
 
     with console.status(f"[accent]{t('status.fetching_story', story_id=story_id)}[/accent]", spinner="dots"):
@@ -307,9 +321,7 @@ def fetch_story_or_exit(story_id: str, use_cache: bool = True, timeout: int = No
             console.print(f"[muted]{t('hint.check_connection')}[/muted]")
             sys.exit(1)
 
-    if not parts:
-        console.print(f"[danger]{t('err.no_chapters')}[/danger]")
-        sys.exit(1)
+    _ensure_parts(parts)
 
     warn_if_parts_missing(parts, meta)
     if use_cache:
