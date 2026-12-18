@@ -51,6 +51,7 @@ __all__ = [
 
 
 def main():
+    cli.setup_console_encoding()
     args = cli_args.parse_args()  # parse_args also sets the display language (i18n)
     cli.set_verbosity(quiet=args.quiet, verbose=args.verbose)
     REPORT_ENTRIES.clear()
@@ -84,8 +85,12 @@ def main():
         return
 
     if args.ui_lang:
-        # The explicit --ui-lang choice is remembered for the next session.
-        config_mod.save_config(ui_lang=args.ui_lang)
+        # The explicit --ui-lang choice is remembered for the next session;
+        # an unwritable config folder must not stop the command itself.
+        try:
+            config_mod.save_config(ui_lang=args.ui_lang)
+        except OSError:
+            pass
 
     if not args.no_update_check:
         try:

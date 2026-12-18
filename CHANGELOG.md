@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.7.0
+
+Library-safe behavior and quieter failure paths.
+
+### Bug fixes
+
+- **Importing wattpdl no longer reconfigures your streams.** Used as a library, `import wattpdl.cli` switched the host application's stdout/stderr to UTF-8 as a side effect. The legacy-Windows UTF-8 console setup now runs only from `main()`, so the CLI behaves the same while embedding wattpdl leaves the host's streams untouched.
+- **An unwritable config folder no longer crashes a finished download.** Saving the remembered preferences (last folder and format) is best-effort now: a warning is printed instead of an `OSError` traceback after a successful download. An explicit `--config-set` still fails visibly, with a message and exit code 1.
+
 ## v2.6.0
 
 Network safety and clean interruption handling.

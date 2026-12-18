@@ -2,6 +2,15 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.7.0
+
+Perilaku yang aman untuk library dan jalur kegagalan yang lebih tenang.
+
+### Perbaikan bug
+
+- **Import wattpdl tidak lagi mengubah stream host.** Saat dipakai sebagai library, `import wattpdl.cli` mengubah stdout/stderr aplikasi host menjadi UTF-8 sebagai side effect. Setup UTF-8 untuk console Windows lama sekarang hanya berjalan dari `main()`, jadi CLI tetap sama sementara embed wattpdl tidak menyentuh stream host.
+- **Folder config yang tidak bisa ditulis tidak lagi mematikan unduhan yang sudah selesai.** Menyimpan preferensi (folder dan format terakhir) sekarang best-effort: muncul warning, bukan traceback `OSError` setelah unduhan sukses. `--config-set` eksplisit tetap gagal terlihat, dengan pesan dan exit code 1.
+
 ## v2.6.0
 
 Keamanan jaringan dan penanganan penghentian yang bersih.

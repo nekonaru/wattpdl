@@ -17,6 +17,7 @@ from .common import (
     fetch_cover,
     from_app,
     probe_many,
+    save_preferences,
 )
 
 
@@ -95,7 +96,7 @@ def run_user_mode(args) -> None:
             meta=meta, cover_bytes=cover_bytes, skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
-            filename=filename, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
+            filename=filename, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, persist_preferences=False,
         )
         # A partial download (some chapters failed) must not count as success.
         if completed is False:
@@ -107,7 +108,7 @@ def run_user_mode(args) -> None:
         console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")
     else:
         console.print(f"[success]{t('file.done', n=succeeded, failed=failed)}[/success]")
-    config_mod.save_config(save_dir=str(save_dir), file_format=file_format)
+    save_preferences(save_dir=str(save_dir), file_format=file_format)
 
 def run_update_library(args) -> None:
     """Re-download every recorded story that has new chapters on Wattpad.
@@ -176,7 +177,7 @@ def run_update_library(args) -> None:
             skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout,
-            keep_progress_on_success=True, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
+            keep_progress_on_success=True, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, persist_preferences=False,
         )
         # Only fully completed stories count as updated (run_download leaves
         # the library count untouched on a partial failure, so the next
@@ -184,7 +185,7 @@ def run_update_library(args) -> None:
         if completed is not False:
             updated += 1
     console.print(f"[success]{t('update.done', n=updated, failed=len(failed))}[/success]")
-    config_mod.save_config(save_dir=str(save_dir), file_format=file_format)
+    save_preferences(save_dir=str(save_dir), file_format=file_format)
 
 
 def run_search(args) -> None:
@@ -326,7 +327,7 @@ def run_search(args) -> None:
             skip_existing=args.skip_existing,
             workers=args.workers, include_images=include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
-            formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
+            formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, persist_preferences=False,
         )
         if completed is False:
             failed += 1
@@ -337,7 +338,7 @@ def run_search(args) -> None:
         console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")
     else:
         console.print(f"[success]{t('file.done', n=succeeded, failed=failed)}[/success]")
-    config_mod.save_config(save_dir=str(save_dir), file_format=file_format)
+    save_preferences(save_dir=str(save_dir), file_format=file_format)
 
 def run_file_mode(args) -> None:
     """Download the stories listed in a file, one ID or link per line.
@@ -396,7 +397,7 @@ def run_file_mode(args) -> None:
             skip_existing=args.skip_existing,
             workers=args.workers, include_images=args.include_images, language=args.lang,
             retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
-            formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, save_preferences=False,
+            formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size, persist_preferences=False,
         )
         if completed is False:
             failed += 1
@@ -407,4 +408,4 @@ def run_file_mode(args) -> None:
         console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")
     else:
         console.print(f"[success]{t('file.done', n=succeeded, failed=failed)}[/success]")
-    config_mod.save_config(save_dir=str(save_dir), file_format=file_format)
+    save_preferences(save_dir=str(save_dir), file_format=file_format)

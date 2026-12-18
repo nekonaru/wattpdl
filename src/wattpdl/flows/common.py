@@ -13,8 +13,19 @@ from rich.panel import Panel
 from rich.table import Table
 
 from .. import api, cli, metacache, writers
+from .. import config as config_mod
 from ..cli import console
 from ..i18n import t
+
+
+def save_preferences(**updates) -> None:
+    """Persist the remembered preferences without ever failing the flow:
+    an unwritable config folder (read-only home, full disk) must not turn a
+    finished download into a traceback at the very last step."""
+    try:
+        config_mod.save_config(**updates)
+    except OSError as e:
+        console.print(f"[warning]{t('warn.config_save_failed', error=e)}[/warning]")
 
 
 def from_app(name):

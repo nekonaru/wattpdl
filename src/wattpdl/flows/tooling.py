@@ -55,7 +55,13 @@ def run_config_commands(args) -> None:
     """--config shows the saved preferences; --config-set updates them."""
     updates = cli_args.parse_config_set(args.config_set)
     if updates:
-        config_mod.save_config(**updates)
+        try:
+            config_mod.save_config(**updates)
+        except OSError as e:
+            # An explicit --config-set that cannot be saved must fail visibly
+            # (non-zero exit), but with a message, not a traceback.
+            console.print(f"[danger]{t('warn.config_save_failed', error=e)}[/danger]")
+            sys.exit(1)
         for key, value in updates.items():
             console.print(f"[success]{t('config.updated', name=key, value=value)}[/success]")
     if args.config or not updates:
