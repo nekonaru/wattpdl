@@ -6,7 +6,7 @@ Contains every function that fetches raw data from the internet
 import re
 import threading
 import time
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 import requests
 
@@ -360,32 +360,60 @@ def _is_private_host(host) -> bool:
     return False
 
 
+MAX_IMAGE_REDIRECTS = 5  # image hosts redirect a few times (CDN, http -> https), not more
+
+
 def download_image(image_url: str, timeout: int | None = None) -> bytes | None:
     """Download 1 image (used for inline images inside a chapter, and for the
     story cover). A failure must not break the whole process, images are only
     extras, so always return None on failure and never raise an exception.
+
+    Redirects are followed manually and every hop is checked again: with
+    requests' automatic redirects, a public image URL could redirect to a
+    private address (cloud metadata, localhost) after the first check,
+    which defeats the private-host guard.
     """
     if not image_url:
         return None
     try:
-        parsed = urlparse(image_url)
-        if parsed.scheme not in ("http", "https") or not parsed.hostname:
-            return None
-        if _is_private_host(parsed.hostname):
-            return None
-        resp = _http_session().get(
-            image_url,
-            timeout=timeout or DEFAULT_TIMEOUT,
-            stream=True,
-        )
-        resp.raise_for_status()
-        chunks, total = [], 0
-        for chunk in resp.iter_content(chunk_size=65536):
-            total += len(chunk)
-            if total > MAX_IMAGE_BYTES:
+        url = image_url
+        for _hop in range(MAX_IMAGE_REDIRECTS + 1):
+            parsed = urlparse(url)
+            if parsed.scheme not in ("http", "https") or not parsed.hostname:
                 return None
-            chunks.append(chunk)
-        return b"".join(chunks)
+            if _is_private_host(parsed.hostname):
+                return None
+            resp = _http_session().get(
+                url,
+                timeout=timeout or DEFAULT_TIMEOUT,
+                stream=True,
+                allow_redirects=False,
+            )
+            status = getattr(resp, "status_code", 200)
+            redirecting = getattr(resp, "is_redirect", status in (301, 302, 303, 307, 308))
+            try:
+                if redirecting:
+                    location = (getattr(resp, "headers", None) or {}).get("Location")
+                    if not location:
+                        return None
+                    url = urljoin(url, location)
+                    continue
+                resp.raise_for_status()
+                chunks, total = [], 0
+                for chunk in resp.iter_content(chunk_size=65536):
+                    total += len(chunk)
+                    if total > MAX_IMAGE_BYTES:
+                        return None
+                    chunks.append(chunk)
+                return b"".join(chunks)
+            finally:
+                close = getattr(resp, "close", None)
+                if close is not None:
+                    try:
+                        close()
+                    except Exception:
+                        pass
+        return None  # redirect loop or chain too long
     except requests.RequestException:
         return None
 

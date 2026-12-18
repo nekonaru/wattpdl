@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.6.0
+
+Network safety and clean interruption handling.
+
+### Bug fixes
+
+- **Image downloads stay on public hosts across redirects.** The private-host guard only checked the original image URL, while the HTTP client followed redirects automatically, so a public URL that redirects to a private address (cloud metadata, localhost) was fetched anyway. Redirects are now followed manually, every hop is re-checked (HTTP/HTTPS only, at most 5 hops), and the response is closed properly.
+- **Ctrl+C exits cleanly.** Interrupting a download used to print a Python traceback. It now prints a short "stopped, finished chapters are saved" message and exits with code 130; chapters that finished are already in the resume journal, so running the same story again continues where it stopped.
+- **A failed `--report` write exits with a clear message.** A report path that cannot be written (read-only folder, parent is a file, disk full) used to end the run with a traceback; it now prints the path and the OS error and exits with code 1.
+
 ## v2.5.0
 
 CLI flags and API payloads are now treated as inputs to validate and normalize, not as guaranteed-clean data.

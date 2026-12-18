@@ -2,6 +2,16 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.6.0
+
+Keamanan jaringan dan penanganan penghentian yang bersih.
+
+### Perbaikan bug
+
+- **Unduhan gambar tetap di host publik meski ada redirect.** Guard host privat hanya memeriksa URL gambar asli, sementara client HTTP mengikuti redirect otomatis, jadi URL publik yang redirect ke alamat privat (cloud metadata, localhost) tetap diambil. Redirect sekarang diikuti manual, tiap hop diperiksa ulang (hanya HTTP/HTTPS, maksimal 5 hop), dan response ditutup dengan benar.
+- **Ctrl+C keluar bersih.** Menghentikan unduhan dulu mencetak traceback Python. Sekarang tampil pesan singkat "dihentikan, chapter yang selesai tersimpan" dan exit code 130; chapter yang selesai sudah ada di journal resume, jadi menjalankan cerita yang sama lagi melanjutkan dari titik berhenti.
+- **Penulisan `--report` yang gagal keluar dengan pesan jelas.** Path report yang tidak bisa ditulis (folder read-only, parent berupa file, disk penuh) dulu mengakhiri run dengan traceback; sekarang path dan error OS ditampilkan lalu exit code 1.
+
 ## v2.5.0
 
 Flag CLI dan payload API sekarang diperlakukan sebagai input yang divalidasi dan dinormalisasi, bukan data yang dijamin bersih.

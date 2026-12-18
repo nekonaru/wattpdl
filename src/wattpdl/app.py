@@ -102,33 +102,46 @@ def main():
         console.print(f"[muted]verbose: mode={args.mode or 'default'}, format={args.format or 'default'}, "
                       f"workers={args.workers}, retries={args.retries}, timeout={args.timeout}[/muted]")
 
-    if args.library:
-        run_library(args)
-    elif args.library_forget:
-        run_library_forget(args)
-    elif args.check_updates:
-        run_check_updates(args)
-    elif args.update_library:
-        run_update_library(args)
-    elif args.file:
-        run_file_mode(args)
-    elif args.search:
-        run_search(args)
-    elif args.user:
-        run_user_mode(args)
-    elif args.id:
-        if args.info:
-            run_info(args)
-        elif args.watch:
-            run_watch(args)
+    try:
+        if args.library:
+            run_library(args)
+        elif args.library_forget:
+            run_library_forget(args)
+        elif args.check_updates:
+            run_check_updates(args)
+        elif args.update_library:
+            run_update_library(args)
+        elif args.file:
+            run_file_mode(args)
+        elif args.search:
+            run_search(args)
+        elif args.user:
+            run_user_mode(args)
+        elif args.id:
+            if args.info:
+                run_info(args)
+            elif args.watch:
+                run_watch(args)
+            else:
+                run_non_interactive(args)
         else:
-            run_non_interactive(args)
-    else:
-        run_interactive(args)
+            run_interactive(args)
+    except KeyboardInterrupt:
+        # Ctrl+C is a normal way to stop a long download: exit quietly
+        # instead of printing a Python traceback. Chapters that already
+        # finished are in the resume journal, so running again continues.
+        console.print(f"\n[muted]{t('interrupt.stopped')}[/muted]")
+        sys.exit(130)
 
     if args.report:
         # Always written when asked (even an empty list), so scripts can rely on the file.
-        write_report(args.report)
+        try:
+            write_report(args.report)
+        except OSError as e:
+            # An unwritable report path (read-only folder, parent is a file,
+            # disk full) must not end the run with a traceback.
+            console.print(f"[danger]{t('report.failed', path=args.report, error=e)}[/danger]")
+            sys.exit(1)
         console.print(f"[muted]{t('report.written', path=args.report)}[/muted]")
 
 

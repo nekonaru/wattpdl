@@ -201,6 +201,8 @@ MESSAGES = {
         "watch.new_chapters": "\n✨ Chapter baru terdeteksi! ({old} → {new} chapter). Mengunduh ulang…",
         "watch.no_new": "↻ Belum ada chapter baru ({n} chapter). Cek lagi dalam {interval} detik…",
         "watch.retry_incomplete": "Siklus sebelumnya belum lengkap; mencoba ulang chapter yang hilang…",
+        "interrupt.stopped": "Dihentikan. Chapter yang sudah selesai tersimpan; jalankan cerita yang sama lagi untuk melanjutkan.",
+        "report.failed": "Gagal menulis report ke {path}: {error}",
         "watch.max_reached": "Batas jumlah pengecekan tercapai, mode watch berhenti.",
         "watch.stopped": "\nMode watch dihentikan.",
 
@@ -585,6 +587,8 @@ MESSAGES = {
         "watch.new_chapters": "\n✨ New chapters detected! ({old} → {new} chapters). Downloading again…",
         "watch.no_new": "↻ No new chapters yet ({n} chapters). Checking again in {interval} seconds…",
         "watch.retry_incomplete": "Previous cycle was incomplete; retrying the missing chapters…",
+        "interrupt.stopped": "Stopped. Chapters that already finished are saved; run the same story again to resume.",
+        "report.failed": "Could not write the report to {path}: {error}",
         "watch.max_reached": "Check limit reached, watch mode stopped.",
         "watch.stopped": "\nWatch mode stopped.",
 
