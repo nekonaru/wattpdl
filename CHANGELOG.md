@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.10.0
+
+Small consistency fixes between what the CLI says, shows, and keeps on disk.
+
+### Bug fixes
+
+- **`--json` help text lists every command that supports it.** `--help` still said `--json` only worked with `--library` and `--check-updates`, although `--search`, `--history` and `--author-info` accept it too.
+- **The `--library` table order matches `--library --json`.** The table showed stories in insertion order while the JSON output was sorted; both are sorted now.
+
+### Improvements
+
+- **Expired metadata cache entries are pruned.** `~/.wattpdl/cache` kept one JSON file per story ever fetched. Entries older than the 5-minute TTL are now deleted on the next cache save, so the folder stays bounded.
+
 ## v2.9.0
 
 Clean exits and reliable text decoding.

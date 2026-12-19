@@ -98,7 +98,8 @@ def run_library(args) -> None:
     table.add_column(t("table.title"), style="value")
     table.add_column(t("table.chapters"), style="muted", justify="right")
     table.add_column(t("table.story_id"), style="muted", justify="right")
-    for story_id, entry in saved.items():
+    # Same order as --library --json (sorted), so the table and the JSON agree.
+    for story_id, entry in sorted(saved.items()):
         table.add_row(entry.get("title", story_id), str(entry.get("num_parts", 0)), str(story_id))
     console.print(table)
     console.print(f"[muted]{t('hint.library_forget')}[/muted]")

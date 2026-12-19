@@ -52,10 +52,27 @@ def get_cached_story(story_id: str):
     return title, author, parts, meta
 
 
+def _prune_expired() -> None:
+    """Delete cache files older than the TTL (judged by mtime, which is cheap
+    to read) so ~/.wattpdl/cache does not grow forever with one file per story
+    ever fetched. Best-effort: an entry that cannot be removed is skipped."""
+    try:
+        now = time.time()
+        for path in CACHE_DIR.glob("*.json"):
+            try:
+                if now - path.stat().st_mtime > TTL_SECONDS:
+                    path.unlink()
+            except OSError:
+                continue
+    except OSError:
+        pass
+
+
 def save_story_cache(story_id: str, title: str, author: str, parts: list, meta: dict) -> None:
     """Save the story info fetch result to the cache. A write failure (disk full,
     no permission, etc.) must not disturb the main flow; the cache is only an
     optimization, not an essential part."""
+    _prune_expired()
     try:
         write_text_atomic(
             _cache_path(story_id),

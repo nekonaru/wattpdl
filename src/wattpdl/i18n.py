@@ -370,7 +370,7 @@ MESSAGES = {
             "Isi file ditulis ulang seluruhnya; progress disimpan agar update berikutnya "
             "hanya mengunduh chapter yang baru."
         ),
-        "help.json": "Untuk --library dan --check-updates: output JSON ke stdout.",
+        "help.json": "Untuk --library, --check-updates, --search, --history, dan --author-info: output JSON ke stdout.",
         "help.info": "Tampilkan detail cerita (--id) tanpa mengunduh apa pun.",
         "help.retries": "Jumlah percobaan ulang per chapter sebelum dilewati (default 3).",
         "help.timeout": "Timeout tiap request HTTP dalam detik (default 20).",
@@ -757,7 +757,7 @@ MESSAGES = {
             "The file is rewritten in full; progress is kept so the next update "
             "only downloads the new chapters."
         ),
-        "help.json": "With --library or --check-updates: print JSON to stdout.",
+        "help.json": "With --library, --check-updates, --search, --history or --author-info: print JSON to stdout.",
         "help.info": "Show the details of a story (--id) without downloading anything.",
         "help.retries": "Retries per chapter before it is skipped (default 3).",
         "help.timeout": "Timeout for every HTTP request in seconds (default 20).",
