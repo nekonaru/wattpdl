@@ -2,6 +2,19 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.10.0
+
+Perbaikan konsistensi kecil antara yang dikatakan CLI, yang ditampilkan, dan yang disimpan di disk.
+
+### Perbaikan bug
+
+- **Teks help `--json` mencantumkan semua perintah yang mendukungnya.** `--help` masih menyebut `--json` hanya untuk `--library` dan `--check-updates`, padahal `--search`, `--history`, dan `--author-info` juga menerimanya.
+- **Urutan tabel `--library` sama dengan `--library --json`.** Tabel menampilkan cerita dalam urutan penyimpanan sementara output JSON diurutkan; sekarang keduanya diurutkan.
+
+### Peningkatan
+
+- **Entri cache metadata yang kedaluwarsa dibersihkan.** `~/.wattpdl/cache` menyimpan satu file JSON per cerita yang pernah di-fetch. Entri yang lebih tua dari TTL 5 menit sekarang dihapus saat cache disimpan berikutnya, jadi foldernya tetap terbatas.
+
 ## v2.9.0
 
 Exit yang bersih dan decoding teks yang andal.
