@@ -2,6 +2,19 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.11.0
+
+Perbaikan diagnostik dan parsing link, plus pengecekan matriks output.
+
+### Perbaikan bug
+
+- **`--doctor` tidak lagi melaporkan kegagalan jaringan saat story probe-nya hilang.** Pengecekan memakai satu story hardcoded; kalau story itu dihapus, kedua host menjawab 404 dan doctor menyatakan API tidak terjangkau. 404 sekarang dihitung "API terjangkau" (statusnya ditampilkan), dan host yang menjawab tetapi tidak menampilkan chapter tidak lagi ditandai gagal.
+- **Link Wattpad dikenali tanpa peduli huruf besar-kecil.** `HTTPS://WWW.WATTPAD.COM/STORY/123-title` dan path `/Story/` dulu ditolak sebagai tidak dikenali. Sekarang keduanya terbaca, dan link per-chapter berhuruf besar mendapat hint spesifik "ini chapter, bukan halaman cerita".
+
+### Peningkatan
+
+- **Matriks output diverifikasi.** Kelima format (txt, docx, epub, md, pdf) di keempat mode, dengan gambar inline, diunduh lalu tiap file divalidasi (integritas zip, XML well-formed, DOCX terbaca, header PDF): 20 dari 20 kombinasi menghasilkan output valid.
+
 ## v2.10.0
 
 Perbaikan konsistensi kecil antara yang dikatakan CLI, yang ditampilkan, dan yang disimpan di disk.

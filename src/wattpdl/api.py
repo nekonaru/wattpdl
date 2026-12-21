@@ -168,7 +168,9 @@ class AdaptiveRateLimiter:
 def extract_story_id(user_input: str) -> str:
     """Accept a full link or a numeric ID, and return only the story ID."""
     user_input = user_input.strip()
-    match = re.search(r"story/(\d+)", user_input)
+    # Case-insensitive: copied links sometimes come with an uppercased
+    # scheme/domain or "/Story/" path, which is still the same Wattpad URL.
+    match = re.search(r"story/(\d+)", user_input, re.IGNORECASE)
     if match:
         return match.group(1)
     if user_input.isdigit():
@@ -177,7 +179,7 @@ def extract_story_id(user_input: str) -> str:
     # Wattpad share/mobile per-chapter links (e.g. wattpad.com/1234567-title-part)
     # do not contain "story/" and the number is a chapter (part) ID, not a story ID,
     # so it cannot be used directly here. Give a clear message instead of a generic one.
-    chapter_link = re.search(r"wattpad\.com/(\d+)-", user_input)
+    chapter_link = re.search(r"wattpad\.com/(\d+)-", user_input, re.IGNORECASE)
     if chapter_link:
         raise ValueError(t("api.chapter_link"))
 

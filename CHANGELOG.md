@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.11.0
+
+Diagnostics and link parsing fixes, plus a full output matrix check.
+
+### Bug fixes
+
+- **`--doctor` no longer reports a network failure when its probe story is gone.** The check used one hardcoded story; if it is ever deleted, both hosts answer 404 and doctor said the API was unreachable. A 404 now counts as "API reachable" (the status is shown), and a reachable host with zero visible chapters is no longer marked failed either.
+- **Wattpad links are recognized regardless of case.** `HTTPS://WWW.WATTPAD.COM/STORY/123-title` and `/Story/` paths used to be rejected as unrecognized. Both now parse, and an uppercased per-chapter link gets the specific "this is a chapter, not a story page" hint.
+
+### Improvements
+
+- **Output matrix verified.** All 5 formats (txt, docx, epub, md, pdf) in all 4 modes, with inline images, were downloaded and every resulting file was validated (zip integrity, XML well-formedness, DOCX readability, PDF header): 20 of 20 combinations produced valid output.
+
 ## v2.10.0
 
 Small consistency fixes between what the CLI says, shows, and keeps on disk.
