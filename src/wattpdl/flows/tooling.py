@@ -112,9 +112,16 @@ def doctor_checks() -> list:
         url = f"{host}/api/v3/stories/398440633?fields=id,title,parts(id)"
         try:
             resp = api._http_session().get(url, timeout=5)
+            if getattr(resp, "status_code", 200) == 404:
+                # The probe story may be deleted someday; a JSON 404 answer
+                # still proves the API host is reachable, so do not report
+                # a network failure for it.
+                rows.append((t("doctor.api", host=host_label), True, "HTTP 404 (API reachable)"))
+                continue
             resp.raise_for_status()
-            parts = resp.json().get("parts", [])
-            rows.append((t("doctor.api", host=host_label), bool(parts), f"{len(parts)} chapters"))
+            payload = resp.json()
+            parts = payload.get("parts", []) if isinstance(payload, dict) else []
+            rows.append((t("doctor.api", host=host_label), True, f"{len(parts)} chapters"))
         except Exception as e:
             api_ok = False
             rows.append((t("doctor.api", host=host_label), False, str(e)))
