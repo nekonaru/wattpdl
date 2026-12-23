@@ -335,6 +335,10 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.lang_invalid", lang=args.lang))
     if args.watch_max_iterations is not None and args.watch_max_iterations < 1:
         raise ValueError(t("val.watch_iterations"))
+    if args.watch and args.skip_existing:
+        # Watch always rewrites the file to add new chapters, so skipping
+        # an existing file would silently disable the whole point of it.
+        raise ValueError(t("val.watch_skip_existing"))
     if (args.search_status or args.search_sort or args.search_language or args.search_min_chapters > 0) \
             and not args.search:
         raise ValueError(t("val.filters_require_search"))

@@ -55,7 +55,7 @@ def load_progress(story_id: str) -> dict:
     path = _progress_path(story_id)
     if path.exists():
         try:
-            legacy = json.loads(path.read_text(encoding="utf-8"))
+            legacy = json.loads(path.read_text(encoding="utf-8-sig"))
         except Exception:
             legacy = None
         if isinstance(legacy, dict):
@@ -67,7 +67,8 @@ def load_progress(story_id: str) -> dict:
     journal = _journal_path(story_id)
     if journal.exists():
         try:
-            lines = journal.read_text(encoding="utf-8").splitlines()
+            # utf-8-sig: a BOM (added by an editor) would break the first line.
+            lines = journal.read_text(encoding="utf-8-sig").splitlines()
         except OSError:
             lines = []
         for line in lines:

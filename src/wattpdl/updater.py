@@ -34,7 +34,7 @@ def _load_cache() -> dict:
     if not CACHE_FILE.exists():
         return {}
     try:
-        data = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+        data = json.loads(CACHE_FILE.read_text(encoding="utf-8-sig"))
     except Exception:
         return {}
     if not isinstance(data, dict):
