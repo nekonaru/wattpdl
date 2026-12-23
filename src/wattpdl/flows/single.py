@@ -99,7 +99,8 @@ def run_interactive(args=None):
         console.print(f"\n[danger]❌  {e}[/danger]")
         sys.exit(1)
 
-    title, author, parts, meta = from_app("fetch_story_or_exit")(story_id, timeout=timeout)
+    title, author, parts, meta = from_app("fetch_story_or_exit")(
+        story_id, use_cache=not (args.no_cache if args else False), timeout=timeout)
 
     step_rule(t("step.story_info"))
     print_story_info(title, author, parts)
@@ -171,6 +172,7 @@ def run_interactive(args=None):
                  meta=meta, cover_bytes=cover_bytes, interactive=True,
                  workers=workers, include_images=include_images,
                  retries=retries, timeout=timeout, dry_run=dry_run, formats=codes,
+                 language=args.lang if args else "id",
                  filename=args.filename if args else None, no_library=args_no_library,
                  pdf_pagesize=args_pdf_pagesize, pdf_font_size=args_pdf_font_size)
 
