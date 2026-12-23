@@ -117,7 +117,7 @@ class TestInteractiveHonorsCliArgs:
     def test_flags_become_defaults(self, monkeypatch, tmp_path):
         parts = [{"id": i, "title": f"Ch{i}"} for i in range(1, 6)]
         monkeypatch.setattr(app_mod, "fetch_story_or_exit",
-                            lambda sid, timeout=None: ("T", "A", parts, {"cover_url": "https://i/c.jpg"}))
+                            lambda sid, use_cache=True, timeout=None: ("T", "A", parts, {"cover_url": "https://i/c.jpg"}))
         prompt_defaults = []
         answers = iter(["11", ""])  # story id, custom folder
 

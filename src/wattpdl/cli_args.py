@@ -335,6 +335,14 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.lang_invalid", lang=args.lang))
     if args.watch_max_iterations is not None and args.watch_max_iterations < 1:
         raise ValueError(t("val.watch_iterations"))
+    if args.watch and not args.id:
+        # Without --id the dispatch falls through to the interactive flow,
+        # which never watches: the flag would be silently ignored.
+        raise ValueError(t("val.watch_requires_id"))
+    if args.watch and args.info:
+        raise ValueError(t("val.watch_info_conflict"))
+    if args.watch_notify_json and not args.watch:
+        raise ValueError(t("val.notify_json_requires_watch"))
     if args.watch and args.skip_existing:
         # Watch always rewrites the file to add new chapters, so skipping
         # an existing file would silently disable the whole point of it.
