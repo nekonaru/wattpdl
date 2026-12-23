@@ -79,6 +79,8 @@ def run_interactive(args=None):
     args_no_cover = args.no_cover if args else False
     args_workers = args.workers if args else 1
     args_no_library = args.no_library if args else False
+    args_pdf_pagesize = args.pdf_pagesize if args else None
+    args_pdf_font_size = args.pdf_font_size if args else None
     console.print()
     console.print(Align.center(cli.LOGO))
     console.print(
@@ -169,7 +171,8 @@ def run_interactive(args=None):
                  meta=meta, cover_bytes=cover_bytes, interactive=True,
                  workers=workers, include_images=include_images,
                  retries=retries, timeout=timeout, dry_run=dry_run, formats=codes,
-                 filename=args.filename if args else None, no_library=args_no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size)
+                 filename=args.filename if args else None, no_library=args_no_library,
+                 pdf_pagesize=args_pdf_pagesize, pdf_font_size=args_pdf_font_size)
 
 def run_info(args) -> None:
     """Show a story's details without downloading anything."""
@@ -253,7 +256,8 @@ def run_watch(args) -> None:
                 codes = cli_args.resolve_codes(args.format, config.get("file_format", "1"))
                 file_format = codes[0]
                 for code in codes:
-                    writers.check_format_libraries(code, console)
+                    if not args.dry_run:
+                        writers.check_format_libraries(code, console)
                 save_dir = from_app("resolve_save_dir")(args.output_dir, config, create_dirs=not args.dry_run)
                 cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
                 completed = from_app("run_download")(
@@ -262,6 +266,7 @@ def run_watch(args) -> None:
                     meta=meta, cover_bytes=cover_bytes, skip_existing=False,
                     workers=args.workers, include_images=args.include_images, language=args.lang,
                     retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
+                    filename=args.filename,
                     formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size,
                     # Keep the resume cache so the next watch cycle only fetches the
                     # chapters that are new since this one (the file is still written in full).
