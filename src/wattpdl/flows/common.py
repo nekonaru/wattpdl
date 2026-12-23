@@ -87,7 +87,15 @@ def resolve_save_dir(custom_path: str, config: dict, create_dirs: bool = True) -
         # the home symbol, exactly like an explicit --output-dir does.
         save_dir = pathlib.Path(saved_dir).expanduser()
     else:
-        save_dir = cli.get_default_download_dir()
+        try:
+            save_dir = cli.get_default_download_dir(create=create_dirs)
+        except OSError as e:
+            # A read-only home folder (or a file named Downloads) used to end
+            # in a raw traceback from here; use the same clear message as the
+            # fallback failure below.
+            console.print(f"[danger]{t('err.folder_default_create')}[/danger] {e}")
+            console.print(f"[muted]{t('hint.other_folder')}[/muted]")
+            sys.exit(1)
 
     if not create_dirs:
         return save_dir
@@ -215,7 +223,9 @@ def _output_path(save_dir, base_name, mode, code, indexed_parts):
     if mode == "3":
         return save_dir / f"{base_name}_selected.{ext}"
     chap_no, chap_part = indexed_parts[0]
-    chap_title = writers.safe_filename(chap_part.get("title", f"Chapter {chap_no}"))
+    # _part_title covers a missing/null/non-string title (and a non-dict part)
+    # from old or hand-edited cached metadata; safe_filename would crash on it.
+    chap_title = writers.safe_filename(cli._part_title(chap_part, chap_no))
     return save_dir / f"{base_name}_Ch{chap_no:03d}_{chap_title}.{ext}"
 
 

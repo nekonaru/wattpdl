@@ -49,6 +49,11 @@ def get_cached_story(story_id: str):
     if not (isinstance(title, str) and isinstance(author, str)
             and isinstance(parts, list) and isinstance(meta, dict)):
         return None
+    # Every part must be a dict with an id: the download loop indexes
+    # part["id"] outside its per-chapter error handling, so a corrupt cached
+    # entry would crash the whole run instead of being refetched.
+    if not all(isinstance(part, dict) and "id" in part for part in parts):
+        return None
     return title, author, parts, meta
 
 

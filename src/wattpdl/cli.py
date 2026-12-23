@@ -141,19 +141,22 @@ def step_rule(title: str) -> None:
     console.print(Rule(f"[primary]{num}  {title}[/primary]", style="accent", align="left"))
 
 
-def get_default_download_dir() -> pathlib.Path:
+def get_default_download_dir(create: bool = True) -> pathlib.Path:
     """
     Return the operating system's default Downloads folder:
       - Windows : C:\\Users\\<user>\\Downloads
       - macOS   : /Users/<user>/Downloads
       - Linux   : /home/<user>/Downloads  (or XDG_DOWNLOAD_DIR)
+    With create=False the path is only resolved, never created (used by
+    --dry-run, which must not write anything to disk).
     """
     xdg = os.environ.get("XDG_DOWNLOAD_DIR", "").strip()
     if xdg and pathlib.Path(xdg).is_dir():
         return pathlib.Path(xdg)
 
     downloads = pathlib.Path.home() / "Downloads"
-    downloads.mkdir(parents=True, exist_ok=True)
+    if create:
+        downloads.mkdir(parents=True, exist_ok=True)
     return downloads
 
 
