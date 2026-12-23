@@ -24,7 +24,8 @@ def load_config() -> dict:
     if not CONFIG_FILE.exists():
         return dict(DEFAULT_CONFIG)
     try:
-        data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        # utf-8-sig: tolerate a BOM added by an editor such as Notepad.
+        data = json.loads(CONFIG_FILE.read_text(encoding="utf-8-sig"))
     except Exception:
         return dict(DEFAULT_CONFIG)
     if not isinstance(data, dict):

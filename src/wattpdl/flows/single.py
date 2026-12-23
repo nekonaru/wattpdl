@@ -254,14 +254,15 @@ def run_watch(args) -> None:
                 file_format = codes[0]
                 for code in codes:
                     writers.check_format_libraries(code, console)
-                save_dir = from_app("resolve_save_dir")(args.output_dir, config)
-                cover_bytes = fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
+                save_dir = from_app("resolve_save_dir")(args.output_dir, config, create_dirs=not args.dry_run)
+                cover_bytes = None if args.dry_run else fetch_cover(meta, args.no_cover, codes, timeout=args.timeout)
                 completed = from_app("run_download")(
                     story_id, title, author, parts, args.mode, file_format, save_dir,
                     chapters_arg=args.chapters, chapter_arg=args.chapter,
                     meta=meta, cover_bytes=cover_bytes, skip_existing=False,
                     workers=args.workers, include_images=args.include_images, language=args.lang,
-                    retries=args.retries, timeout=args.timeout, formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size,
+                    retries=args.retries, timeout=args.timeout, dry_run=args.dry_run,
+                    formats=codes, no_library=args.no_library, pdf_pagesize=args.pdf_pagesize, pdf_font_size=args.pdf_font_size,
                     # Keep the resume cache so the next watch cycle only fetches the
                     # chapters that are new since this one (the file is still written in full).
                     keep_progress_on_success=True,

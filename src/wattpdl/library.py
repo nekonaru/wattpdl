@@ -22,7 +22,7 @@ HISTORY_FILE = pathlib.Path.home() / ".wattpdl" / "history.json"
 def load_history() -> list:
     """Return the most recent downloads first: [{story_id, title, formats, chapters, at}, ...]."""
     try:
-        data = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+        data = json.loads(HISTORY_FILE.read_text(encoding="utf-8-sig"))
     except Exception:
         return []
     if not isinstance(data, list):
@@ -50,7 +50,7 @@ def load_library() -> dict:
     if not LIBRARY_FILE.exists():
         return {}
     try:
-        data = json.loads(LIBRARY_FILE.read_text(encoding="utf-8"))
+        data = json.loads(LIBRARY_FILE.read_text(encoding="utf-8-sig"))
     except Exception:
         return {}
     if not isinstance(data, dict):
