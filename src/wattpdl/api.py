@@ -375,7 +375,7 @@ def download_image(image_url: str, timeout: int | None = None) -> bytes | None:
     private address (cloud metadata, localhost) after the first check,
     which defeats the private-host guard.
     """
-    if not image_url:
+    if not image_url or not isinstance(image_url, str):
         return None
     try:
         url = image_url
@@ -416,7 +416,10 @@ def download_image(image_url: str, timeout: int | None = None) -> bytes | None:
                     except Exception:
                         pass
         return None  # redirect loop or chain too long
-    except requests.RequestException:
+    except (requests.RequestException, ValueError, TypeError, AttributeError):
+        # A malformed URL from story HTML (for example a bad IPv6 literal)
+        # makes urlparse raise ValueError; images are extras, so any failure
+        # here is still just "no image", never a crashed chapter download.
         return None
 
 

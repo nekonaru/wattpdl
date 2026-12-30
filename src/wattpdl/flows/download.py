@@ -74,15 +74,17 @@ def run_download(story_id, title, author, parts, mode, file_format, save_dir,
     write_targets = []
     for code, path in targets:
         if path.exists():
-            if interactive:
-                if not cli.confirm_overwrite(path):
-                    console.print(f"[muted]{t('info.skipped_existing_kept')}[/muted]")
-                    continue
-            elif should_skip_existing(path, skip_existing):
+            # An explicit --skip-existing wins over the interactive overwrite
+            # prompt: asking "overwrite?" right after the user said to skip
+            # existing files would silently ignore the flag.
+            if should_skip_existing(path, skip_existing):
                 console.print(
                     f"[muted]{t('info.skipped_existing')}[/muted] [accent]{path}[/accent]\n"
                     f"[muted]{t('hint.remove_skip_existing')}[/muted]"
                 )
+                continue
+            if interactive and not cli.confirm_overwrite(path):
+                console.print(f"[muted]{t('info.skipped_existing_kept')}[/muted]")
                 continue
         write_targets.append((code, path))
     if not write_targets:
