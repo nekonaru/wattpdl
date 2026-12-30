@@ -347,6 +347,10 @@ def validate_common_args(args: argparse.Namespace) -> None:
         # Watch always rewrites the file to add new chapters, so skipping
         # an existing file would silently disable the whole point of it.
         raise ValueError(t("val.watch_skip_existing"))
+    if args.update_library and args.skip_existing:
+        # Same reasoning as --watch: --update-library exists to rewrite the
+        # file with the new chapters, and every target file already exists.
+        raise ValueError(t("val.update_skip_existing"))
     if (args.search_status or args.search_sort or args.search_language or args.search_min_chapters > 0) \
             and not args.search:
         raise ValueError(t("val.filters_require_search"))

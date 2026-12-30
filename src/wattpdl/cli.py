@@ -336,6 +336,12 @@ def download_chapters(
         all. Inline images are also subject to the same per-item delay, because
         image downloads previously never went through the rate limiter at all
         on either path."""
+        if not isinstance(part, dict) or "id" not in part:
+            # A malformed part (only reachable through programmatic use or a
+            # hand-built list; the API and metadata cache both filter these)
+            # must fail this chapter alone, not abort the whole download.
+            return idx, _part_title(part, idx), t("chapter.failed_placeholder"), [], False, \
+                ValueError("chapter part has no id")
         part_id = part["id"]
         chapter_title = _part_title(part, idx)
 

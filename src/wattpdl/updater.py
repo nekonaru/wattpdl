@@ -24,7 +24,7 @@ def _parse_version(v: str) -> tuple:
     can be compared correctly (not a string comparison, which is wrong
     for cases such as '1.9' vs '1.10')."""
     parts = []
-    for p in (v or "").split("."):
+    for p in (str(v) if v is not None else "").split("."):
         digits = "".join(ch for ch in p if ch.isdigit())
         parts.append(int(digits) if digits else 0)
     return tuple(parts)
@@ -75,7 +75,7 @@ def check_for_update(force: bool = False):
             return None
         _save_cache({"checked_at": now, "latest_version": latest})
 
-    if not latest:
+    if not isinstance(latest, str) or not latest:
         return None
     if _parse_version(latest) > _parse_version(__version__):
         return latest

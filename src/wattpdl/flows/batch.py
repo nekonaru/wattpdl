@@ -108,7 +108,9 @@ def run_user_mode(args) -> None:
         console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")
     else:
         console.print(f"[success]{t('file.done', n=succeeded, failed=failed)}[/success]")
-    save_preferences(save_dir=str(save_dir), file_format=file_format)
+    # A dry run writes nothing, not even the remembered preferences.
+    if not args.dry_run:
+        save_preferences(save_dir=str(save_dir), file_format=file_format)
 
 def run_update_library(args) -> None:
     """Re-download every recorded story that has new chapters on Wattpad.
@@ -338,7 +340,9 @@ def run_search(args) -> None:
         console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")
     else:
         console.print(f"[success]{t('file.done', n=succeeded, failed=failed)}[/success]")
-    save_preferences(save_dir=str(save_dir), file_format=file_format)
+    # A dry run writes nothing, not even the remembered preferences.
+    if not args.dry_run:
+        save_preferences(save_dir=str(save_dir), file_format=file_format)
 
 def run_file_mode(args) -> None:
     """Download the stories listed in a file, one ID or link per line.
@@ -411,4 +415,6 @@ def run_file_mode(args) -> None:
         console.print(f"[muted]{t('file.done_dry', n=succeeded, failed=failed)}[/muted]")
     else:
         console.print(f"[success]{t('file.done', n=succeeded, failed=failed)}[/success]")
-    save_preferences(save_dir=str(save_dir), file_format=file_format)
+    # A dry run writes nothing, not even the remembered preferences.
+    if not args.dry_run:
+        save_preferences(save_dir=str(save_dir), file_format=file_format)

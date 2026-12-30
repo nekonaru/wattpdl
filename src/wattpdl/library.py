@@ -28,8 +28,29 @@ def load_history() -> list:
     if not isinstance(data, list):
         return []
     # Drop entries that are not objects: one corrupt row must not crash
-    # --history (which calls .get on every entry) for the rest.
-    return [entry for entry in data if isinstance(entry, dict)]
+    # --history (which calls .get on every entry) for the rest. Wrongly typed
+    # fields are normalized the same way: a hand-edited int title crashes the
+    # rich table, and non-string formats break the ", ".join in run_history.
+    cleaned_entries = []
+    for entry in data:
+        if not isinstance(entry, dict):
+            continue
+        entry = dict(entry)
+        if "title" in entry and not isinstance(entry["title"], str):
+            entry["title"] = "?"
+        if "chapters" in entry and not (isinstance(entry["chapters"], int)
+                                        and not isinstance(entry["chapters"], bool)):
+            entry["chapters"] = 0
+        if "formats" in entry:
+            formats = entry["formats"]
+            entry["formats"] = [f for f in formats if isinstance(f, str)] \
+                if isinstance(formats, list) else []
+        if "at" in entry and not isinstance(entry["at"], str):
+            entry["at"] = ""
+        if "story_id" in entry and not isinstance(entry["story_id"], str):
+            entry["story_id"] = str(entry["story_id"])
+        cleaned_entries.append(entry)
+    return cleaned_entries
 
 
 def record_download(story_id: str, title: str, formats: list, chapters: int) -> None:
@@ -57,7 +78,21 @@ def load_library() -> dict:
         return {}
     # Keep only object entries: --library/--check-updates call .get on each
     # value, so a hand-edited string entry would otherwise crash them.
-    return {sid: entry for sid, entry in data.items() if isinstance(entry, dict)}
+    # Wrongly typed fields are normalized too: a non-string title crashes
+    # the rich table (add_row), and a string num_parts crashes the
+    # int comparison in --check-updates / --update-library.
+    cleaned = {}
+    for sid, entry in data.items():
+        if not isinstance(entry, dict):
+            continue
+        entry = dict(entry)
+        if "title" in entry and not isinstance(entry["title"], str):
+            entry["title"] = str(sid)
+        if "num_parts" in entry and not (isinstance(entry["num_parts"], int)
+                                          and not isinstance(entry["num_parts"], bool)):
+            entry["num_parts"] = 0
+        cleaned[sid] = entry
+    return cleaned
 
 
 def remember_story(story_id: str, title: str, num_parts: int) -> None:

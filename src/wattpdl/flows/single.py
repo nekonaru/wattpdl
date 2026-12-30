@@ -81,6 +81,7 @@ def run_interactive(args=None):
     args_no_library = args.no_library if args else False
     args_pdf_pagesize = args.pdf_pagesize if args else None
     args_pdf_font_size = args.pdf_font_size if args else None
+    args_skip_existing = args.skip_existing if args else False
     console.print()
     console.print(Align.center(cli.LOGO))
     console.print(
@@ -170,6 +171,7 @@ def run_interactive(args=None):
     from_app("run_download")(story_id, title, author, parts, mode, file_format, save_dir,
                  chapters_arg=args_chapters, chapter_arg=args_chapter,
                  meta=meta, cover_bytes=cover_bytes, interactive=True,
+                 skip_existing=args_skip_existing,
                  workers=workers, include_images=include_images,
                  retries=retries, timeout=timeout, dry_run=dry_run, formats=codes,
                  language=args.lang if args else "id",
