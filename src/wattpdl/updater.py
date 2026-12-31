@@ -9,6 +9,7 @@ swallows its own errors and returns None on failure.
 """
 import json
 import pathlib
+import re
 import time
 
 from . import __version__
@@ -20,13 +21,16 @@ CHECK_INTERVAL = 24 * 3600  # re-check PyPI at most once a day
 
 
 def _parse_version(v: str) -> tuple:
-    """Turn a version string ('1.10.2') into a tuple of numbers (1, 10, 2) so the order
-    can be compared correctly (not a string comparison, which is wrong
-    for cases such as '1.9' vs '1.10')."""
+    """Turn a version string ('1.10.2', or '2.12.0rc1') into a tuple of
+    numbers so the order can be compared correctly (not a string
+    comparison, which is wrong for cases such as '1.9' vs '1.10'). Only the
+    leading digits of each dot component are used: '0rc1' is 0, not 01, so
+    a pre-release suffix can never make a version compare as NEWER than the
+    final release of the same number."""
     parts = []
-    for p in (str(v) if v is not None else "").split("."):
-        digits = "".join(ch for ch in p if ch.isdigit())
-        parts.append(int(digits) if digits else 0)
+    for component in str(v or "").split("."):
+        match = re.match(r"\s*(\d+)", component)
+        parts.append(int(match.group(1)) if match else 0)
     return tuple(parts)
 
 
