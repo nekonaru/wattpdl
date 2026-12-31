@@ -43,14 +43,24 @@ def _clean_xml_text(value) -> str:
     represent. A single one of them made lxml abort the whole file write
     ("All strings must be XML compatible"), losing the entire download.
     Newlines and tabs are kept on purpose."""
-    return _CONTROL_CHARS_RE.sub("", value if isinstance(value, str) else "")
+    return _CONTROL_CHARS_RE.sub("", _as_text(value))
+
+
+def _as_text(value) -> str:
+    """Coerce a possibly non-string value (from programmatic use with a
+    numeric title, a None chapter text, ...) to text instead of letting the
+    writers crash on f.write(). Only None becomes empty; other values are
+    stringified so a numeric title still shows up."""
+    if value is None:
+        return ""
+    return value if isinstance(value, str) else str(value)
 
 
 def html_to_text(raw_html: str) -> str:
     """Convert Wattpad HTML to clean plain text."""
     # Drop script/style blocks with their content first: stripping only the
     # tags would leave JavaScript/CSS text inside the downloaded chapter.
-    text = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", "", raw_html or "", flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", "", _as_text(raw_html), flags=re.IGNORECASE | re.DOTALL)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     # Block-level elements become paragraph breaks; list items become "- " lines.
     # Without this, text in <div>/<li>/<h2> blocks was glued together with no
@@ -113,6 +123,7 @@ def safe_filename(name: str, max_length: int = 100) -> str:
     (rare, but possible), saving a file with that name would always
     fail on Windows regardless of the extension.
     """
+    name = _as_text(name)
     name = re.sub(r'[<>:"/\\|?*]', "", name)
     name = re.sub(r"[^\w\s\-]", "", name).strip()
     name = re.sub(r"\s+", "_", name)
@@ -158,8 +169,8 @@ def _story_header_lines(title: str, author: str, story_id: str) -> list:
     """The title / author / source header used by every plain-text style output
     (.txt combined, 000_info.txt in zip mode)."""
     return [
-        title,
-        f"by {author}",
+        _as_text(title),
+        f"by {_as_text(author)}",
         f"Source: https://www.wattpad.com/story/{story_id}",
     ]
 
@@ -171,18 +182,18 @@ def write_combined_txt(path: pathlib.Path, title: str, author: str, story_id: st
             f.write(f"{line}\n")
         f.write(f"\n{'=' * 50}\n\n")
         for _, chapter_title, text in results:
-            f.write(f"\n\n{'#' * 5} {chapter_title} {'#' * 5}\n\n")
-            f.write(text)
+            f.write(f"\n\n{'#' * 5} {_as_text(chapter_title)} {'#' * 5}\n\n")
+            f.write(_as_text(text))
             f.write("\n")
 
 
 def write_combined_md(path: pathlib.Path, title: str, author: str, story_id: str, results: list,
                        meta: dict = None) -> None:
     """Write all the given chapters into one Markdown (.md) file."""
-    meta = meta or {}
+    meta = _clean_meta(meta) if isinstance(meta, dict) else {}
     with _atomic_output(path) as tmp, open(tmp, "w", encoding="utf-8") as f:
-        f.write(f"# {title}\n\n")
-        f.write(f"**by** {author}\n\n")
+        f.write(f"# {_as_text(title)}\n\n")
+        f.write(f"**by** {_as_text(author)}\n\n")
         if meta.get("tags"):
             f.write(f"**Genre**: {', '.join(meta['tags'])}\n\n")
         if meta.get("description"):
@@ -190,8 +201,8 @@ def write_combined_md(path: pathlib.Path, title: str, author: str, story_id: str
         f.write(f"Source: <https://www.wattpad.com/story/{story_id}>\n\n")
         f.write("---\n")
         for _, chapter_title, text in results:
-            f.write(f"\n## {chapter_title}\n\n")
-            for para in text.split("\n\n"):
+            f.write(f"\n## {_as_text(chapter_title)}\n\n")
+            for para in _as_text(text).split("\n\n"):
                 para = para.strip()
                 if para:
                     f.write(f"{para}\n\n")
@@ -200,9 +211,9 @@ def write_combined_md(path: pathlib.Path, title: str, author: str, story_id: str
 def write_separate_md_zip(path: pathlib.Path, title: str, author: str, story_id: str, results: list,
                            meta: dict = None) -> None:
     """Write each chapter as a separate .md file, packed into one .zip."""
-    meta = meta or {}
+    meta = _clean_meta(meta) if isinstance(meta, dict) else {}
     with _atomic_output(path) as tmp, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
-        info_lines = [f"# {title}", "", f"**by** {author}"]
+        info_lines = [f"# {_as_text(title)}", "", f"**by** {_as_text(author)}"]
         if meta.get("tags"):
             info_lines.append(f"**Genre**: {', '.join(meta['tags'])}")
         if meta.get("description"):
@@ -210,9 +221,9 @@ def write_separate_md_zip(path: pathlib.Path, title: str, author: str, story_id:
         info_lines.append(f"\nSource: <https://www.wattpad.com/story/{story_id}>")
         zf.writestr("000_info.md", "\n".join(info_lines) + "\n")
         for idx, chapter_title, text in results:
-            fname = f"{idx:03d}_{safe_filename(chapter_title)}.md"
-            body = "\n\n".join(p.strip() for p in text.split("\n\n") if p.strip())
-            zf.writestr(fname, f"## {chapter_title}\n\n{body}\n")
+            fname = f"{idx:03d}_{safe_filename(_as_text(chapter_title))}.md"
+            body = "\n\n".join(p.strip() for p in _as_text(text).split("\n\n") if p.strip())
+            zf.writestr(fname, f"## {_as_text(chapter_title)}\n\n{body}\n")
 
 
 def write_separate_zip(path: pathlib.Path, title: str, author: str, story_id: str, results: list) -> None:
@@ -221,17 +232,28 @@ def write_separate_zip(path: pathlib.Path, title: str, author: str, story_id: st
         info = "\n".join(_story_header_lines(title, author, story_id)) + "\n"
         zf.writestr("000_info.txt", info)
         for idx, chapter_title, text in results:
-            fname = f"{idx:03d}_{safe_filename(chapter_title)}.txt"
-            zf.writestr(fname, f"{chapter_title}\n\n{text}\n")
+            fname = f"{idx:03d}_{safe_filename(_as_text(chapter_title))}.txt"
+            zf.writestr(fname, f"{_as_text(chapter_title)}\n\n{_as_text(text)}\n")
 
 
 def _clean_meta(meta) -> dict:
-    """Copy of `meta` whose string fields are safe for XML-based formats."""
-    meta = dict(meta or {})
+    """Copy of `meta` whose string fields are safe for XML-based formats
+    (and plain-text joins): every field that ends up joined or escaped is
+    coerced to text, so a non-string tag or description from programmatic
+    use cannot crash the writers."""
+    meta = dict(meta or {}) if isinstance(meta, dict) else {}
     if "description" in meta:
-        meta["description"] = _clean_xml_text(meta.get("description"))
-    if isinstance(meta.get("tags"), (list, tuple)):
-        meta["tags"] = [_clean_xml_text(tag) for tag in meta["tags"] if _clean_xml_text(tag)]
+        meta["description"] = _clean_xml_text(_as_text(meta.get("description")))
+    if meta.get("tags") is not None:
+        tags = meta["tags"]
+        if isinstance(tags, str):
+            tags = [tags]
+        elif not isinstance(tags, (list, tuple)):
+            tags = []
+        meta["tags"] = [_clean_xml_text(_as_text(tag)) for tag in tags
+                        if _clean_xml_text(_as_text(tag))]
+    if meta.get("create_date") is not None:
+        meta["create_date"] = _as_text(meta["create_date"])
     return meta
 
 
@@ -640,7 +662,7 @@ def _text_to_pdf_flowables(text: str, styles) -> list:
     from reportlab.platypus import Paragraph, Spacer
 
     flowables = []
-    for para in text.split("\n\n"):
+    for para in _as_text(text).split("\n\n"):
         para = para.strip()
         if not para:
             continue
@@ -655,16 +677,16 @@ def _build_pdf_story_intro(title, author, story_id, meta, styles) -> list:
     both in the combined PDF and in the info.pdf file in separate/zip mode."""
     from reportlab.platypus import Paragraph, Spacer
 
-    meta = meta or {}
+    meta = _clean_meta(meta)
     flowables = [
-        Paragraph(html.escape(title), styles["Title"]),
-        Paragraph(f"by {html.escape(author)}", styles["Normal"]),
+        Paragraph(html.escape(_as_text(title)), styles["Title"]),
+        Paragraph(f"by {html.escape(_as_text(author))}", styles["Normal"]),
         Spacer(1, 8),
     ]
     if meta.get("tags"):
         flowables.append(Paragraph(f"Genre: {html.escape(', '.join(meta['tags']))}", styles["Normal"]))
     if meta.get("description"):
-        flowables.append(Paragraph(html.escape(meta["description"]), styles["Normal"]))
+        flowables.append(Paragraph(html.escape(_as_text(meta["description"])), styles["Normal"]))
     flowables.append(Paragraph(f"Source: https://www.wattpad.com/story/{story_id}", styles["Normal"]))
     return flowables
 
@@ -683,7 +705,7 @@ def write_combined_pdf(path: pathlib.Path, title: str, author: str, story_id: st
     if font_size:
         styles["BodyText"].fontSize = font_size
         styles["Normal"].fontSize = font_size
-    doc = SimpleDocTemplate(str(path), pagesize=page, title=title, author=author)
+    doc = SimpleDocTemplate(str(path), pagesize=page, title=_as_text(title), author=_as_text(author))
     story = []
 
     if cover_bytes:
@@ -703,7 +725,7 @@ def write_combined_pdf(path: pathlib.Path, title: str, author: str, story_id: st
         story.append(PageBreak())
 
     with _atomic_output(path) as tmp:
-        final_doc = SimpleDocTemplate(str(tmp), pagesize=page, title=title, author=author)
+        final_doc = SimpleDocTemplate(str(tmp), pagesize=page, title=_as_text(title), author=_as_text(author))
         final_doc.build(story)
 
 
@@ -712,7 +734,7 @@ def _pdf_chapter_heading(text: str, styles):
     in both the combined and the separate PDF writers without repeated imports."""
     from reportlab.platypus import Paragraph
 
-    return Paragraph(html.escape(text), styles["Heading1"])
+    return Paragraph(html.escape(_as_text(text)), styles["Heading1"])
 
 
 def write_separate_pdf_zip(path: pathlib.Path, title: str, author: str, story_id: str, results: list,
@@ -733,7 +755,7 @@ def write_separate_pdf_zip(path: pathlib.Path, title: str, author: str, story_id
         tmp_path = pathlib.Path(tmpdir)
 
         info_file = tmp_path / "000_info.pdf"
-        info_doc = SimpleDocTemplate(str(info_file), pagesize=page, title=title, author=author)
+        info_doc = SimpleDocTemplate(str(info_file), pagesize=page, title=_as_text(title), author=_as_text(author))
         info_story = []
         if cover_bytes:
             cover_flowable = _pdf_image_flowable(cover_bytes, info_doc.width, info_doc.height * 0.85)
@@ -744,8 +766,8 @@ def write_separate_pdf_zip(path: pathlib.Path, title: str, author: str, story_id
 
         chapter_files = [info_file]
         for idx, chapter_title, text in results:
-            fname = tmp_path / f"{idx:03d}_{safe_filename(chapter_title)}.pdf"
-            chap_doc = SimpleDocTemplate(str(fname), pagesize=page, title=chapter_title, author=author)
+            fname = tmp_path / f"{idx:03d}_{safe_filename(_as_text(chapter_title))}.pdf"
+            chap_doc = SimpleDocTemplate(str(fname), pagesize=page, title=_as_text(chapter_title), author=_as_text(author))
             chap_story = [_pdf_chapter_heading(chapter_title, styles)]
             chap_story.extend(_text_to_pdf_flowables(text, styles))
             for img_bytes in images_by_idx.get(idx) or []:
