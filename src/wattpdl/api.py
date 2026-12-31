@@ -167,7 +167,7 @@ class AdaptiveRateLimiter:
 
 def extract_story_id(user_input: str) -> str:
     """Accept a full link or a numeric ID, and return only the story ID."""
-    user_input = user_input.strip()
+    user_input = (user_input or "").strip() if isinstance(user_input, str) else ""
     # Case-insensitive: copied links sometimes come with an uppercased
     # scheme/domain or "/Story/" path, which is still the same Wattpad URL.
     match = re.search(r"story/(\d+)", user_input, re.IGNORECASE)

@@ -79,12 +79,15 @@ def save_story_cache(story_id: str, title: str, author: str, parts: list, meta: 
     optimization, not an essential part."""
     _prune_expired()
     try:
-        write_text_atomic(
-            _cache_path(story_id),
-            json.dumps(
-                {"cached_at": time.time(), "title": title, "author": author, "parts": parts, "meta": meta},
-                ensure_ascii=False,
-            ),
+        payload = json.dumps(
+            {"cached_at": time.time(), "title": title, "author": author, "parts": parts, "meta": meta},
+            ensure_ascii=False,
         )
+    except (TypeError, ValueError):
+        # Unserializable parts/meta (from programmatic use) must not disturb
+        # the main flow: the cache is only an optimization.
+        return
+    try:
+        write_text_atomic(_cache_path(story_id), payload)
     except OSError:
         pass

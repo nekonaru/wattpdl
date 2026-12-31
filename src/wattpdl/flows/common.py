@@ -99,6 +99,19 @@ def resolve_save_dir(custom_path: str, config: dict, create_dirs: bool = True) -
 
     if not create_dirs:
         return save_dir
+    # A path that exists as a regular file (typo in --output-dir, or a file
+    # named Downloads) would fail mkdir with FileExistsError; treat it like
+    # any other uncreatable folder below instead of crashing.
+    if save_dir.exists() and not save_dir.is_dir():
+        console.print(f"[danger]{t('err.folder_create').lstrip()}[/danger] {t('err.folder_not_dir', path=save_dir)}")
+        try:
+            fallback = cli.get_default_download_dir()
+        except OSError as e2:
+            console.print(f"[danger]{t('err.folder_default_create')}[/danger] {e2}")
+            console.print(f"[muted]{t('hint.other_folder')}[/muted]")
+            sys.exit(1)
+        console.print(f"[muted]{t('info.using_default_folder', path=fallback)}[/muted]")
+        return fallback
     try:
         save_dir.mkdir(parents=True, exist_ok=True)
     except OSError as e:

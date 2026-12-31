@@ -87,6 +87,7 @@ MESSAGES = {
 
         # ---------- app.py : umum ----------
         "err.folder_create": "\n❌  Folder tidak bisa dibuat:",
+        "err.folder_not_dir": "Path sudah ada tapi bukan folder: {path}",
         "err.folder_default_create": "❌  Folder default juga tidak bisa dibuat:",
         "hint.other_folder": "    Coba jalankan ulang dengan folder simpan lain yang kamu punya izin tulis di sana.",
         "info.using_default_folder": "    Menggunakan folder default: {path}",
@@ -480,6 +481,7 @@ MESSAGES = {
 
         # ---------- app.py : general ----------
         "err.folder_create": "\n❌  Could not create folder:",
+        "err.folder_not_dir": "Path exists but is not a folder: {path}",
         "err.folder_default_create": "❌  Could not create the default folder either:",
         "hint.other_folder": "    Try running again with another save folder that you have write permission for.",
         "info.using_default_folder": "    Using default folder: {path}",

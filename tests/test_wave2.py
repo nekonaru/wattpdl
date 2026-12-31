@@ -135,7 +135,8 @@ class TestNewValidation:
             cli_args.validate_common_args(args)
 
     def test_watch_iterations_min(self):
-        args = cli_args.parse_args(["--id", "1", "--watch-max-iterations", "0"])
+        # Only meaningful with --watch now (wave 21).
+        args = cli_args.parse_args(["--id", "1", "--watch", "--watch-max-iterations", "0"])
         with pytest.raises(ValueError):
             cli_args.validate_common_args(args)
 
