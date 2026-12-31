@@ -491,8 +491,15 @@ def extract_chapter_images(html: str) -> list:
     the order they appear in the text. Used by the inline image download
     feature (not just the cover) for .docx/.epub/.pdf.
     """
+    # Be liberal about the input type: programmatic callers may pass bytes
+    # or a non-string placeholder. The regex is text-only, so normalize first
+    # instead of raising TypeError.
+    if isinstance(html, bytes):
+        html = html.decode("utf-8", "ignore")
+    elif not isinstance(html, str):
+        html = ""
     urls = []
-    for tag in _IMG_TAG_RE.findall(html or ""):
+    for tag in _IMG_TAG_RE.findall(html):
         for attr_re in _IMG_ATTR_RES:  # src first, then lazy-load attributes
             m = attr_re.search(tag)
             if not m:
