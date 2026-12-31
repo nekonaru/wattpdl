@@ -2,6 +2,28 @@
 
 Semua perubahan penting project ini didokumentasikan di file ini. Formatnya mengikuti release notes; lihat [CHANGELOG.md](CHANGELOG.md) untuk versi English.
 
+## v2.12.0
+
+Rilis ketangguhan: mode watch dan dry run sekarang berperilaku persis seperti dokumentasi, dan data lokal atau konten cerita yang tidak biasa tidak lagi bisa menggagalkan unduhan.
+
+### Perbaikan bug
+
+- **`--watch --dry-run` sekarang benar-benar dry run.** Watch dulu memanggil pengunduh tanpa flag dry-run, sehingga tetap mengunduh dan menulis file. Flag-nya sekarang diteruskan, cover tidak diunduh, pengecekan library writer dilewati, dan folder simpan tidak dibuat.
+- **Jalur watch dan interaktif sekarang meneruskan semua flag yang relevan.** `--watch` menghormati `--filename`; mode interaktif meneruskan `--lang`, `--no-cache`, dan `--skip-existing`; dan `run_interactive()` tidak lagi crash saat dijalankan tanpa namespace argumen.
+- **Kombinasi flag yang konflik atau diabaikan ditolak di awal.** `--watch` tanpa `--id`, `--watch --info`, `--watch-notify-json` tanpa `--watch`, `--watch --skip-existing`, dan `--update-library --skip-existing` sekarang gagal dengan pesan jelas. `--watch-interval` dan `--watch-max-iterations` hanya divalidasi saat `--watch` aktif, jadi flag watch yang tidak terpakai tidak lagi bisa menggagalkan perintah lain.
+- **File state lokal toleran terhadap BOM UTF-8.** Config, library, history, cache update, cache metadata, dan jurnal progress dibaca sebagai `utf-8-sig`, sehingga file yang disimpan oleh Notepad Windows tidak lagi terbaca kosong dan menghilangkan state.
+- **State lokal yang korup atau salah tipe dinormalisasi, bukan membuat crash.** Judul, jumlah chapter, format, dan timestamp yang salah tipe di library dan history kembali ke nilai aman; entri cache metadata yang bagian-bagiannya tidak punya id diperlakukan sebagai cache miss; dan entri cache atau progress yang tidak bisa diserialisasi dilewati.
+- **URL gambar yang buruk dan bagian chapter yang cacat hanya menggagalkan satu item, bukan seluruh proses.** URL gambar non-string atau malformed dari HTML chapter menghasilkan "tanpa gambar" alih-alih error, ekstraksi gambar menerima bytes dan input non-string, dan bagian chapter tanpa id dicatat sebagai chapter gagal sementara chapter lain tetap diunduh.
+- **Writer output menerima metadata yang tidak biasa.** Judul atau penulis berupa angka, teks chapter yang kosong, serta tags, deskripsi, atau tanggal dengan tipe salah tidak lagi membuat writer txt, md, atau pdf crash, dan nama file mode 4 kembali ke `Chapter N` saat judul tidak ada.
+- **Markup Rich yang rusak di judul cerita, error, atau path tidak lagi membuat output crash.** Console bersama kembali ke render polos saat parsing markup gagal, dan query pencarian bebas di-escape sebelum masuk ke status spinner.
+- **Kasus tepi folder dan identifier ditangani dengan bersih.** Folder Downloads default yang tidak bisa dipakai, atau path output yang ternyata file biasa, memberi pesan jelas lalu fallback alih-alih traceback; `extract_story_id` menolak input `None` dan non-string lain dengan error "link atau ID tidak dikenali" yang normal.
+- **Versi prerelease tidak lagi dibandingkan lebih baru dari rilis final.** `2.12.0rc1` sekarang dibaca sebagai `(2, 12, 0)`, bukan `(2, 12, 1)`, sehingga tidak bisa berada di atas final `2.12.0` pada pengecekan update.
+
+### Peningkatan
+
+- **Dry run batch (`--user`, `--search`, `--file`) tidak lagi menyimpan preferensi yang diingat**, menyamai alur single-story, watch, dan update yang sudah tidak menulis apa pun saat dry run.
+- **Jumlah tes naik dari 468 menjadi 544**, dengan cakupan regresi untuk setiap perbaikan di atas, pengecekan paritas kunci dan placeholder i18n Inggris/Indonesia secara permanen, serta coverage 87%.
+
 ## v2.11.0
 
 Perbaikan diagnostik dan parsing link, plus pengecekan matriks output.
