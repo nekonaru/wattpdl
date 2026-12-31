@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from rich import box
 from rich.console import Console
+from rich.errors import MarkupError
 from rich.progress import (
     BarColumn,
     Progress,
@@ -101,7 +102,24 @@ THEME = Theme({
     "value":     "bold white",
 })
 
-console = Console(theme=THEME)
+class SafeConsole(Console):
+    """Console whose print never crashes on malformed Rich markup coming
+    from user-controlled text (story titles, author names, error messages,
+    file paths). A title containing something like "[/x]" makes the normal
+    markup parser raise MarkupError, which used to surface as a traceback
+    after the download had already finished. On that error the same objects
+    are printed once with markup disabled, so the information is still
+    shown (style tags render literally only in this rare fallback)."""
+
+    def print(self, *objects, **kwargs):
+        try:
+            return super().print(*objects, **kwargs)
+        except MarkupError:
+            kwargs["markup"] = False
+            return super().print(*objects, **kwargs)
+
+
+console = SafeConsole(theme=THEME)
 VERBOSE = False
 
 
