@@ -174,7 +174,9 @@ class TestCliBoundaryValidation:
         cli_args.validate_common_args(args)
 
     def test_watch_interval_zero_rejected(self):
-        args = cli_args.parse_args(["--id", "1", "--mode", "1", "--watch-interval", "0"])
+        # Only meaningful with --watch now (wave 21): an unused interval
+        # must not fail unrelated commands.
+        args = cli_args.parse_args(["--id", "1", "--mode", "1", "--watch", "--watch-interval", "0"])
         with pytest.raises(ValueError):
             cli_args.validate_common_args(args)
 

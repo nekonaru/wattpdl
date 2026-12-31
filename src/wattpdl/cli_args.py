@@ -333,7 +333,7 @@ def validate_common_args(args: argparse.Namespace) -> None:
         # --lang lands verbatim in EPUB dc:language/xml:lang; free-form text
         # there produces invalid books that strict readers may reject.
         raise ValueError(t("val.lang_invalid", lang=args.lang))
-    if args.watch_max_iterations is not None and args.watch_max_iterations < 1:
+    if args.watch and args.watch_max_iterations is not None and args.watch_max_iterations < 1:
         raise ValueError(t("val.watch_iterations"))
     if args.watch and not args.id:
         # Without --id the dispatch falls through to the interactive flow,
@@ -363,7 +363,7 @@ def validate_common_args(args: argparse.Namespace) -> None:
         raise ValueError(t("val.workers_min"))
     if args.search_limit < 1 or args.search_limit > 100:
         raise ValueError(t("val.search_limit_bounds"))
-    if args.watch_interval < 1:
+    if args.watch and args.watch_interval < 1:
         raise ValueError(t("val.watch_interval_min"))
     standalone = [args.library, bool(args.library_forget), args.update_library, args.check_updates,
                   bool(args.search), bool(args.file), args.doctor, bool(args.completion),

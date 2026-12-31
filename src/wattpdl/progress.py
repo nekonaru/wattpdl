@@ -102,7 +102,7 @@ def _append_journal(story_id: str, part_id, title: str, text: str, image_urls=No
         line = json.dumps(entry, ensure_ascii=False) + "\n"
         with open(_journal_path(story_id), "a", encoding="utf-8") as f:
             f.write(line)
-    except OSError:
+    except (OSError, TypeError, ValueError):
         pass
 
 
