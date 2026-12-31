@@ -5,6 +5,7 @@ import sys
 
 import requests
 from rich import box
+from rich.markup import escape as escape_markup
 from rich.table import Table
 
 from .. import api, cli, cli_args, library, writers
@@ -205,6 +206,10 @@ def run_search(args) -> None:
     """
     cli.reset_steps()
     query = args.search.strip()
+    # The query is user-typed free text and is shown inside Rich markup
+    # (spinner and "no results" line); escape it so a bracket sequence such
+    # as "[/x]" cannot raise MarkupError. The raw query still goes to the API.
+    display_query = escape_markup(query)
     if not args.json:
         step_rule(t("step.search"))
 
@@ -212,7 +217,7 @@ def run_search(args) -> None:
         if args.json:
             stories = api.search_stories(query, timeout=args.timeout, limit=args.search_limit)
         else:
-            with console.status(f"[accent]{t('status.searching', query=query)}[/accent]", spinner="dots"):
+            with console.status(f"[accent]{t('status.searching', query=display_query)}[/accent]", spinner="dots"):
                 stories = api.search_stories(query, timeout=args.timeout, limit=args.search_limit)
     except requests.RequestException as e:
         console.print(f"[danger]{t('err.api_access')}[/danger] {e}")
@@ -240,7 +245,7 @@ def run_search(args) -> None:
         return
 
     if not stories:
-        console.print(f"[muted]{t('search.none', query=query)}[/muted]")
+        console.print(f"[muted]{t('search.none', query=display_query)}[/muted]")
         return
 
     interactive = args.select is None
