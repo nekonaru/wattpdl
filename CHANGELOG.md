@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented in this file. The format follows the release notes; see [CHANGELOG.id.md](CHANGELOG.id.md) for the Bahasa Indonesia version.
 
+## v2.12.0
+
+A robustness release: watch mode and dry runs now behave exactly as documented, and unusual local data or story content can no longer crash a download.
+
+### Bug fixes
+
+- **`--watch --dry-run` is a real dry run.** Watch called the downloader without the dry-run flag, so it downloaded and wrote files anyway. The flag is now forwarded, the cover is not fetched, writer-library checks are skipped, and the save folder is not created.
+- **Watch and interactive paths now forward every relevant flag.** `--watch` honors `--filename`; interactive mode forwards `--lang`, `--no-cache` and `--skip-existing`; and `run_interactive()` no longer crashes when started without an arguments namespace.
+- **Conflicting or ignored flag combinations are rejected up front.** `--watch` without `--id`, `--watch --info`, `--watch-notify-json` without `--watch`, `--watch --skip-existing` and `--update-library --skip-existing` now fail with a clear message. `--watch-interval` and `--watch-max-iterations` are validated only when `--watch` is active, so an unused watch flag can no longer fail an unrelated command.
+- **Local state files tolerate a UTF-8 BOM.** Config, library, history, update cache, metadata cache and the progress journal are read as `utf-8-sig`, so a file saved by Windows Notepad no longer reads as empty and loses its state.
+- **Corrupt or mistyped local state is normalized instead of crashing.** Wrong-typed titles, chapter counts, formats and timestamps in the library and history fall back to safe defaults; metadata cache entries whose parts lack an id are treated as a cache miss; and cache or progress entries that cannot be serialized are skipped.
+- **Bad image URLs and malformed chapter parts fail one item, not the whole run.** A non-string or malformed image URL from chapter HTML returns "no image" instead of raising, image extraction accepts bytes and non-string input, and a chapter part without an id is recorded as a failed chapter while the rest still download.
+- **Output writers accept unusual metadata.** Numeric titles or authors, missing chapter text, and tags, descriptions or dates with wrong types no longer crash the txt, md or pdf writers, and mode 4 file names fall back to `Chapter N` when a title is missing.
+- **Malformed Rich markup in story titles, errors or paths no longer crashes output.** The shared console falls back to plain rendering when markup parsing fails, and the free-form search query is escaped before it reaches the spinner status.
+- **Folder and identifier edge cases are handled cleanly.** An unusable default Downloads folder, or an output path that exists as a regular file, prints a clear message and falls back instead of tracebacking; `extract_story_id` rejects `None` and other non-string input with the normal "unrecognized link or ID" error.
+- **Pre-release versions no longer compare as newer than the final release.** `2.12.0rc1` now parses as `(2, 12, 0)` instead of `(2, 12, 1)`, so it cannot rank above final `2.12.0` in update checks.
+
+### Improvements
+
+- **Batch dry runs (`--user`, `--search`, `--file`) no longer save remembered preferences**, matching the single-story, watch and update flows, which already wrote nothing during a dry run.
+- **The test suite grew from 468 to 544 tests**, with regression coverage for every fix above, permanent English/Indonesian i18n key and placeholder parity checks, and 87% coverage.
+
 ## v2.11.0
 
 Diagnostics and link parsing fixes, plus a full output matrix check.
